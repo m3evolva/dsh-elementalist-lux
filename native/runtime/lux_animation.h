@@ -56,6 +56,10 @@ public:
     double additiveSpeed = 1.0;
     bool additiveLoop = true;
     float additiveWeight = 0.0f;
+    // R36 read-only diagnostics: maximum effective skirt/cloth delta angle
+    // after Gaussian stabilization and envelope, for real-frame QA traces.
+    mutable float diagnosticAdditiveAngleDeg = 0.0f;
+    mutable float diagnosticAdditiveWeight = 0.0f;
     // The supplied Light Transform_End clip contains a corrupted/fast collar
     // quaternion rotation track. Hold the shoulder-stable Idle1 orientation
     // while that authored arrival clip plays, as the old portrait rig did.
@@ -71,6 +75,7 @@ public:
         paused = false; finished = false; speed = 1.0; wallTime = 0.0;
         fadeDuration = fadeElapsed = 0.0;
         additiveClip = -1; additiveTime = 0.0; additiveSpeed = 1.0; additiveLoop = true; additiveWeight = 0.0f;
+        diagnosticAdditiveAngleDeg = 0.0f; diagnosticAdditiveWeight = 0.0f;
         holdLightCollar = false; heldCollarNode = -1; heldCollarRotation[0]=heldCollarRotation[1]=heldCollarRotation[2]=0; heldCollarRotation[3]=1;
     }
     int findClip(const std::string& name) const { return pack ? pack->findClip(name) : -1; }

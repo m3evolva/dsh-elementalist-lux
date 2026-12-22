@@ -1,0 +1,78 @@
+{
+  "kind": "elementalist-lux-r36-skirt-twitch-diagnosis-and-fix",
+  "passed": true,
+  "createdAt": "2026-12-23T02:34:38",
+  "runtime": {
+    "sha256": "8d6958e669f2ccfc0cae816447c52fdda53282af019283481e9129a0b3f0773b",
+    "bytes": 1149952
+  },
+  "userReport": "裙摆有时会抽搐",
+  "diagnosis": {
+    "cause": "Not mesh/skeleton corruption or random physics. Intermittent idle attention turns repeatedly start the original additive TurnL/TurnR cloth clips. R9 applied raw skirt rotations at weight up to1.0 with a 55ms attack. Original Light TurnL L_Skirt4 sampled quaternion angle rises from23.8deg to68.45deg and returns with a very sharp acceleration spike; raw peak angular speed ~494.5deg/s. Live R35 logs show many autonomous attention turns about every4-8s, explaining intermittent visible skirt whip/twitch while idle.",
+    "baselineRaw": {
+      "clip": "Light TurnL/R pure cloth quaternions",
+      "trackedPeakBone": "L_Skirt4/R_Skirt4/C_Skirt3",
+      "rawPeakEffectiveAngleDeg": 68.455,
+      "rawPeakAngularVelocityDegPerSec": 494.5,
+      "rawEnvelope": "weight min(1,elapsed/.055,(duration-elapsed)/.10), full amplitude; looped for turns wider than90deg"
+    },
+    "evidenceLiveTurns": "R35 desktop lifecycle through18:27Z had hundreds of idle turn-start/turn-complete pairs from curiosity, commonly every4-8s; latest report still clean no error."
+  },
+  "fix": {
+    "scope": "Only additive cloth follow-through stabilization; original mesh/skeleton/model packs untouched, base Idle/actions unchanged, yaw target/path/duration unchanged.",
+    "smoothing": "11-tap symmetric Gaussian quaternion average, tap step18ms (+/-90ms), sigma60ms, sign aligned per bone before averaging, normalized; removes high-frequency acceleration in authored cloth delta.",
+    "envelope": "smoothstep eased attack200ms and release240ms; peak additive gain0.34.",
+    "playback": "TurnL/R plays once time-scaled to actual turn duration; no looping/re-whipping for >90deg turns.",
+    "diagnostics": "Native presented-frame trace adds additiveWeight and additiveSkirtDeg, no render behavior alteration."
+  },
+  "measured": {
+    "nativePresentFrameTrace": {
+      "kind": "real-native-present-frame-skirt-diagnostics",
+      "segments": [
+        {
+          "maxWeight": 0.34,
+          "maxAngleDeg": 21.789,
+          "maxVelocityDegPerSec": 180.3,
+          "frames": 78
+        }
+      ],
+      "activeFrames": 78,
+      "rawTurnLDegPerSecReference": 494.5,
+      "note": "Effective additive cloth rotation after Gaussian quaternion smoothing, eased envelope and peak gain .34. R35 applied raw delta at weight up to1 with 55ms attack; R36 significantly reduces angle and angular speed while preserving yaw and visible follow-through."
+    },
+    "comparison": {
+      "rawPeakAngleDeg": 68.455,
+      "r36PeakEffectiveAngleDeg": 21.789,
+      "angleReductionPercent": 68.2,
+      "rawPeakVelocityDegPerSec": 494.5,
+      "r36MeasuredPeakVelocityDegPerSec": 180.3,
+      "velocityReductionPercent": 63.5
+    },
+    "note": "Trace active window spans all three turn commands; maximum across them recorded. The skirt still visibly follows each turn, but with much lower angle and speed."
+  },
+  "regressions": {
+    "nativeSelftests": "15 passed /0 failed, see native/evidence/production/r36-skirt/selftest-all.log",
+    "realElectronTurn": {
+      "report": "native/evidence/production/turns/report.json",
+      "directions": [
+        "right",
+        "left",
+        "left"
+      ],
+      "finalFacingDeg": 270,
+      "turnFrames": 86,
+      "passed": true
+    },
+    "realActiveWindowVisionAndWholeSentence": {
+      "report": "native/evidence/production/active-window-vision/report.json",
+      "passed": true,
+      "runtime": "8d6958e669f2ccfc0cae816447c52fdda53282af019283481e9129a0b3f0773b",
+      "summary": "我注意到火星温室实验记录显示罗勒幼苗已发芽，回收水足够，计划周五检查光照。",
+      "nativeFacingYaw": 77.775
+    }
+  },
+  "limits": [
+    "No user video or screen recording was available; conclusion is inferred from user report, live turn history and original cloth tracks, then verified via real native frame diagnostics.",
+    "Subjective appearance cannot be replaced by angle metrics; values were tuned conservatively. User may report remaining form-specific motion."
+  ]
+}

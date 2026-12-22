@@ -1,0 +1,104 @@
+{
+  "kind": "lux-original-turn-transition-smoke",
+  "passed": true,
+  "runtime": "native/build/lux-native-runtime.exe",
+  "runtimeSHA256": "8d6958e669f2ccfc0cae816447c52fdda53282af019283481e9129a0b3f0773b",
+  "method": "Original TurnL/TurnR clips are additive local quaternion deltas on the skirt chains. Native window composes them over Idle/Run without replacing the base pose; world yaw interpolates then overlay clears.",
+  "commands": [
+    "face 90",
+    "face 0",
+    "face 270"
+  ],
+  "starts": [
+    {
+      "kind": "lux-native-turn-start",
+      "direction": "right",
+      "from": 0,
+      "to": 90,
+      "delta": 90,
+      "additiveClip": "TurnR",
+      "duration": 0.466667
+    },
+    {
+      "kind": "lux-native-turn-start",
+      "direction": "left",
+      "from": 90,
+      "to": 0,
+      "delta": -90,
+      "additiveClip": "TurnL",
+      "duration": 0.466667
+    },
+    {
+      "kind": "lux-native-turn-start",
+      "direction": "left",
+      "from": 0,
+      "to": 270,
+      "delta": -90,
+      "additiveClip": "TurnL",
+      "duration": 0.466667
+    }
+  ],
+  "completions": [
+    {
+      "kind": "lux-native-turn-complete",
+      "direction": "right",
+      "facing": 90,
+      "additiveClip": "TurnR",
+      "frames": 28
+    },
+    {
+      "kind": "lux-native-turn-complete",
+      "direction": "left",
+      "facing": 0,
+      "additiveClip": "TurnL",
+      "frames": 29
+    },
+    {
+      "kind": "lux-native-turn-complete",
+      "direction": "left",
+      "facing": 270,
+      "additiveClip": "TurnL",
+      "frames": 29
+    }
+  ],
+  "metrics": {
+    "turnCount": 3,
+    "turnFrames": 86,
+    "turnRightFrames": 28,
+    "turnLeftFrames": 58,
+    "finalFacingDeg": 270,
+    "turnActive": false,
+    "framesPresented": 243,
+    "fps": 60.4014,
+    "passed": true
+  },
+  "skirtStability": {
+    "kind": "real-native-present-frame-skirt-diagnostics",
+    "segments": [
+      {
+        "maxWeight": 0.34,
+        "maxAngleDeg": 21.789,
+        "maxVelocityDegPerSec": 180.3,
+        "frames": 78
+      }
+    ],
+    "activeFrames": 78,
+    "rawTurnLDegPerSecReference": 494.5,
+    "note": "Effective additive cloth rotation after Gaussian quaternion smoothing, eased envelope and peak gain .34. R35 applied raw delta at weight up to1 with 55ms attack; R36 significantly reduces angle and angular speed while preserving yaw and visible follow-through."
+  },
+  "additiveRenderDiff": {
+    "method": "--capture Run_Base with --turn-overlay TurnL/TurnR vs base at same time",
+    "baseBBox": [
+      547,
+      514,
+      763,
+      857
+    ],
+    "changedPixels": {
+      "TurnL": 10348,
+      "TurnR": 9732
+    },
+    "gallery": "turn-additive-compare.png",
+    "note": "Only skirt/halo bones change; base body pose is preserved. The original clips contain identity deltas for all non-skirt bones and are intended additive motion."
+  }
+}

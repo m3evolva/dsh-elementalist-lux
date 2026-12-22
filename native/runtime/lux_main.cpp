@@ -2050,7 +2050,7 @@ static int cmdWindow(const Cli& a) {
     std::ofstream frameTrace;
     if(a.has("frame-trace")){
         frameTrace.open(a.get("frame-trace"));
-        frameTrace << "frame,time,clip,angryR,cameraZoom,pixelsPerUnit,finished,anchorX,anchorY,rootY,pelvisY,epochMs,windowX,windowY,windowW,windowH,animSpeed,previousSpeed,facingYaw,footLScreenX,footLScreenY,footRScreenX,footRScreenY,soleLScreenX,soleLScreenY,soleRScreenX,soleRScreenY,soleLWorldY,soleRWorldY,ghostDraws,ghostFrame,toeLScreenX,toeLScreenY,toeRScreenX,toeRScreenY,toeLWorldY,toeRWorldY\n";
+        frameTrace << "frame,time,clip,angryR,cameraZoom,pixelsPerUnit,finished,anchorX,anchorY,rootY,pelvisY,epochMs,windowX,windowY,windowW,windowH,animSpeed,previousSpeed,facingYaw,footLScreenX,footLScreenY,footRScreenX,footRScreenY,soleLScreenX,soleLScreenY,soleRScreenX,soleRScreenY,soleLWorldY,soleRWorldY,ghostDraws,ghostFrame,toeLScreenX,toeLScreenY,toeRScreenX,toeRScreenY,toeLWorldY,toeRWorldY,additiveWeight,additiveSkirtDeg\n";
     }
     SetWindowTextW(win.hwnd, (L"Elementalist Lux - " + std::wstring(form.begin(), form.end()) + L" - D3D12 / DXR").c_str());
     double seconds = a.getf("seconds", 0.0f);
@@ -2127,7 +2127,10 @@ static int cmdWindow(const Cli& a) {
         if(std::abs(delta)<=3.f||idx<0){turnActive=false;facingDeg=target;eng.animator.additiveClip=-1;eng.animator.additiveWeight=0.f;return;}
         turnFrom=facingDeg;turnTarget=target;turnDelta=delta;turnDirection=delta<0?-1:1;turnClipName=layer;
         turnElapsed=0.;turnDuration=std::max(0.466667,0.466667*std::abs(delta)/90.0);
-        eng.animator.additiveClip=idx;eng.animator.additiveTime=0.;eng.animator.additiveSpeed=1.;eng.animator.additiveLoop=true;eng.animator.additiveWeight=0.01f;turnActive=true;turnFramesAtStart=turnFrames;++turnCount;
+        // R36: play the short cloth-follow-through clip once, time-scaled to the
+        // actual turn duration. Previously turns wider than 90 degrees looped
+        // the 0.4667s whip several times. R36 instead uses one stabilized pass.
+        eng.animator.additiveClip=idx;eng.animator.additiveTime=0.;eng.animator.additiveSpeed=eng.animator.clipDuration(idx)/turnDuration;eng.animator.additiveLoop=false;eng.animator.additiveWeight=0.001f;turnActive=true;turnFramesAtStart=turnFrames;++turnCount;
         std::cout<<"{\"kind\":\"lux-native-turn-start\",\"direction\":\""<<(turnDirection<0?"left":"right")<<"\",\"from\":"<<turnFrom<<",\"to\":"<<target<<",\"delta\":"<<delta<<",\"additiveClip\":\""<<layer<<"\",\"duration\":"<<turnDuration<<"}"<<std::endl;
     };
     auto finishTransformNow=[&](){
@@ -2302,8 +2305,14 @@ static int cmdWindow(const Cli& a) {
             if(turnActive){
                 turnElapsed+=dt;const double u=std::clamp(turnElapsed/turnDuration,0.,1.),e=u*u*(3.-2.*u);
                 facingDeg=normalizeDeg(turnFrom+turnDelta*float(e));
-                const double env=std::min({1.,turnElapsed/0.055,(turnDuration-turnElapsed)/0.10});
-                anim.additiveWeight=float(std::clamp(env,0.,1.));++turnFrames;if(turnDirection<0)++turnLeftFrames;else ++turnRightFrames;
+                // R36 twitch fix: an eased, lower-energy cloth response instead
+                // of a 55ms slam into full-amplitude 495deg/s skirt keys. The
+                // turn itself keeps exactly the same yaw path/duration; only
+                // additive cloth amplitude is damped (peak gain .34).
+                const double in=std::clamp(turnElapsed/0.20,0.,1.);
+                const double out=std::clamp((turnDuration-turnElapsed)/0.24,0.,1.);
+                const double easedIn=in*in*(3.-2.*in),easedOut=out*out*(3.-2.*out);
+                anim.additiveWeight=float(std::clamp(.34*easedIn*easedOut,0.,1.));++turnFrames;if(turnDirection<0)++turnLeftFrames;else ++turnRightFrames;
                 if(turnElapsed>=turnDuration){
                     facingDeg=turnTarget;turnActive=false;anim.additiveClip=-1;anim.additiveWeight=0.f;
                     std::cout<<"{\"kind\":\"lux-native-turn-complete\",\"direction\":\""<<(turnDirection<0?"left":"right")<<"\",\"facing\":"<<facingDeg<<",\"additiveClip\":\""<<turnClipName<<"\",\"frames\":"<<(turnFrames-turnFramesAtStart)<<"}"<<std::endl;
@@ -2397,7 +2406,7 @@ static int cmdWindow(const Cli& a) {
                        << eng.lastStats.danceGhostDraws << ',' << eng.lastStats.danceGhostFrames << ','
                        << eng.lastStats.toeLScreenPx[0] << ',' << eng.lastStats.toeLScreenPx[1] << ','
                        << eng.lastStats.toeRScreenPx[0] << ',' << eng.lastStats.toeRScreenPx[1] << ','
-                       << eng.lastStats.toeL[1] << ',' << eng.lastStats.toeR[1] << '\n';
+                       << eng.lastStats.toeL[1] << ',' << eng.lastStats.toeR[1] << ',' << eng.animator.diagnosticAdditiveWeight << ',' << eng.animator.diagnosticAdditiveAngleDeg << '\n';
             frameTrace.flush();
         }
         if (!win.presentFrame()) throw std::runtime_error("present failed: " + win.error);

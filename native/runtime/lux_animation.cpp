@@ -216,6 +216,7 @@ void AnimationPlayer::stabilizeLightCollar(bool enable,const std::string& refere
 }
 
 void AnimationPlayer::sampleLocalPose(LocalPose& out) const {
+    diagnosticAdditiveAngleDeg=0.0f;diagnosticAdditiveWeight=0.0f;
     sampleClipPose(currentClip, currentTime, out);
     if (previousClip >= 0 && isFading()) {
         LocalPose prev; sampleClipPose(previousClip, previousTime, prev);
@@ -233,15 +234,47 @@ void AnimationPlayer::sampleLocalPose(LocalPose& out) const {
         LocalPose layer; sampleClipPose(additiveClip,additiveTime,layer);
         const float w=std::clamp(additiveWeight,0.0f,1.0f);
         const Quatf identity{0,0,0,1};
-        // Blend the authored delta from identity, then compose it in the
-        // joint's local frame. Root/body identity channels leave base untouched.
+        // R36 twitch fix: TurnL/R are cloth follow-through clips with very sharp
+        // acceleration as the skirt returns (raw Skirt4 peak angular velocity
+        // ~495 deg/s). Sampling them directly at the sine envelope made a calm
+        // desktop turn look like a sudden skirt twitch. Smooth the authored
+        // quaternion delta over a short symmetric Gaussian window before
+        // composing it with the base pose. This is local cloth-space filtering:
+        // no mesh, skeleton, base clip, or facing trajectory is rewritten.
+        // Pure quaternion averaging is sign-aligned to the central sample.
+        constexpr int Taps=11;
+        constexpr double TapStep=0.018; // seconds, covers +/-90 ms
+        constexpr double Sigma=0.060;
+        std::vector<float> smoothed(size_t(pack->h->nodeCount)*4,0.0f);
+        double totalWeight=0.0;
+        const double duration=std::max(1e-9,clipDuration(additiveClip));
+        for(int tap=0;tap<Taps;++tap){
+            double offset=(tap-(Taps-1)*0.5)*TapStep;
+            double sampleTime=additiveTime+offset;
+            if(additiveLoop){sampleTime=std::fmod(sampleTime,duration);if(sampleTime<0)sampleTime+=duration;}
+            else sampleTime=std::clamp(sampleTime,0.0,duration);
+            const double gw=std::exp(-0.5*(offset/Sigma)*(offset/Sigma));
+            LocalPose tapPose;sampleClipPose(additiveClip,sampleTime,tapPose);
+            for(uint32_t n=0;n<pack->h->nodeCount;++n){
+                float dot=0.0f;for(int k=0;k<4;++k)dot+=layer.r[n*4+k]*tapPose.r[n*4+k];
+                const float sign=dot<0?-1.0f:1.0f;
+                for(int k=0;k<4;++k)smoothed[n*4+k]+=float(gw)*sign*tapPose.r[n*4+k];
+            }
+            totalWeight+=gw;
+        }
+        // Blend the stabilized authored delta from identity, then compose it
+        // in the joint's local frame. Root/body identity channels leave base untouched.
+        float strongestEffectiveDeg=0.0f;
         for(uint32_t n=0;n<pack->h->nodeCount;++n){
-            Quatf delta{layer.r[n*4],layer.r[n*4+1],layer.r[n*4+2],layer.r[n*4+3]};
+            Quatf delta{float(smoothed[n*4]/totalWeight),float(smoothed[n*4+1]/totalWeight),float(smoothed[n*4+2]/totalWeight),float(smoothed[n*4+3]/totalWeight)};
+            delta=quatNormalize(delta);
+            strongestEffectiveDeg=std::max(strongestEffectiveDeg,float(2.0*std::acos(std::clamp(double(std::fabs(delta.w)),0.0,1.0))*180.0/3.14159265358979323846)*w);
             Quatf base{out.r[n*4],out.r[n*4+1],out.r[n*4+2],out.r[n*4+3]};
             Quatf weighted=quatSlerp(identity,delta,w);
             Quatf q=quatNormalize(quatMultiply(quatNormalize(base),weighted));
             out.r[n*4]=q.x;out.r[n*4+1]=q.y;out.r[n*4+2]=q.z;out.r[n*4+3]=q.w;
         }
+        diagnosticAdditiveAngleDeg=strongestEffectiveDeg;diagnosticAdditiveWeight=w;
     }
     // R22 non-action stability: Idle1's tiny hip/leg sway moved the soles a
     // few pixels and made an otherwise stationary companion look jittery.

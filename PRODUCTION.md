@@ -11,6 +11,19 @@
 - 实机最终运行：Electron 主进程 → 原生 D3D12 窗口（标题 `Elementalist Lux - Light - D3D12 / DXR`，响应正常）＋独立透明交互 overlay（标题 `Elementalist Lux · Interactive overlay`）＋本地 S1-mini worker。活动 Vox worker = 0。
 - 现场证据：[installed-profile.json](native/evidence/production/installed-profile.json)。overlay 位于 native 之上（Win32 topmost z-order），两窗口位置重合；真实拖动后 native HWND 矩形随 overlay 同步改变。
 
+## R36：消除裙摆间歇抽搐——稳定衣摆加性跟随层（不改模型/骨骼/转向轨迹）
+
+### 原因与证据
+- 用户反馈“裙摆有时会抽搐”。检查原始`TurnL/TurnR`：它们不是全身替换动画，而是12条裙摆/环带骨骼的加性四元数摆动。原始Light `TurnL L_Skirt4`偏航从起帧约23.8°迅速到68.45°再返回，回程有明显加速尖峰，原始角速度峰约**494.5°/s**。
+- R35及R9沿用raw delta：权重在55ms内冲到1.0，幅度不打折；较大转角时还会循环整段0.4667s衣摆动画。main正常自主好奇会每隔约4–8秒发一次`face`，所以静止陪伴时裙摆会被重复高速甩动，看起来就是间歇抽搐。live日志确有大量正常turn-start/complete，非崩溃或随机骨骼破坏。
+- 诚实边界：没有用户当时的录屏，定位依据是反馈、live转向历史和原始轨道，修复后以真实native呈现帧测量验证。
+
+### 修复（仅衣摆跟随层）
+- `lux_animation.cpp`加性层对TurnL/R四元数delta先做**11-tap对称Gaussian平滑**（步长18ms、覆盖±90ms、σ60ms），各骨骼对齐符号后平均归一，再与当前Idle/Run局部姿势复合；压掉布料关键帧的急促加速度，不替换基础姿势。
+- `lux_main.cpp`转向衣摆权重改为**200ms smoothstep淡入、240ms淡出、峰值增益0.34**；转向本身yaw路径/完成时间不变。Turn层只播放**一次**并按实际转角时长缩放时间，超过90°也不反复甩裙摆。顶点、蒙皮、模型包、原动画、动作、PBR与基础Idle均未改。
+- 原生presented-frame诊断新增`additiveWeight/additiveSkirtDeg`。真实窗口完成right→left→left三次转头（86 native转向帧，终yaw270°）：衣摆有效峰值角**21.789°**（raw峰值68.455°，降低**68.2%**），真实呈现帧最大角速度**180.3°/s**（raw峰值494.5°/s，降低**63.5%**）。仍保留小幅自然跟随，而不是冻结裙摆或关闭原版Turn层。
+- 回归：R36全部native自测**15/15通过**；真实Electron/native `turn-transition-smoke`三方向通过；真实[active-window-vision回归](native/evidence/production/active-window-vision/report.json)在新runtime上通过，面向仍为77.775°、OCR与整句未回归。报告[report.json](native/evidence/production/r36-skirt/report.json)、[turns/report.json](native/evidence/production/turns/report.json)、[r36-frame-trace.csv](native/evidence/production/turns/r36-frame-trace.csv)。最终runtime `8d6958e669f2ccfc0cae816447c52fdda53282af019283481e9129a0b3f0773b`，1149952 bytes。
+
 ## R35：保留原网格/骨骼，升级十形态 PBR 材质并烘焙贴图法线细节
 
 ### 约束与实现范围
@@ -623,7 +636,7 @@ Harness `/lux speak`/`/lux ask` 或UI试听 → `lib/host.js` → `desktop/main.
 - 新 UI 的自动测试 [interaction-smoke.cjs](native/test/interaction-smoke.cjs) 验证真实 Electron/Chromium DOM、IPC、native stdin、Win32 helper：右键 panel、四个 tab、十形态切换实际进入 Fire 再回Light、动作按钮、真实 Reading、指向手势事件、指针拖动并核对 Win32 `GetWindowRect` x/y 与保存位置、轻点回应、语音按钮触发 S1-mini `synthesizing`。隐藏 overlay 仅用于自动测试不干扰用户；真实安装实例可见运行。
 - 自动测试中的指针事件通过真实渲染器 DOM 处理器发起；最终实机 overlay topmost、z-order、可见窗口与进程已另行核对。没有声称做过像素级旧1.2.0 UI复刻。
 - 回退：插件管理器安装旧 `D:\Elementalist-Lux-DSH-1.2.0\dsh-elementalist-lux` 是旧WebGL/Vox历史备份，不属于生产推荐。视觉可回退到上一轮optics原型 `native/build/lux-native-runtime.pre-fixed-pan-a83ca7e0.exe`（有自动pan）；更早pre-optics `…pre-optics-78e40f1f.exe` 保留作历史对照；原始冻结debug rollback为 [backup](../../backup/)（旧4aa hash，不含本次UI/optics/固定舞台）。
-- 最终重新封存的发布包、SHA-256与清单在 `D:\Elementalist-Lux-DSH-1.2.2\production-release\` 的 **r35** 文件（含Qwen3.5-4B默认模型、R12–R34全部渲染/交互/阅读/VFX/语音与窗口视觉修复，以及R35原网格/骨骼保留的PBR材质与法线烘焙，含约2.74GB、便携推理运行时、整句预合成连续播报、原始左右转加性衔接、自主移动/朝向、按客户端纠正的各目标原始变身动画与VFX、Light collar稳定、真正点击穿透的稳定角色锚点UI、DSH自动恢复、Win32无resize移动、长时窗口稳定性回归及小范围OS命中/可信按钮输入验证）。
+- 最终重新封存的发布包、SHA-256与清单在 `D:\Elementalist-Lux-DSH-1.2.2\production-release\` 的 **r36** 文件（含Qwen3.5-4B默认模型、R12–R35全部渲染/交互/阅读/VFX/语音/窗口视觉/PBR修复，以及R36稳定衣摆跟随，含约2.74GB、便携推理运行时、整句预合成连续播报、原始左右转加性衔接、自主移动/朝向、按客户端纠正的各目标原始变身动画与VFX、Light collar稳定、真正点击穿透的稳定角色锚点UI、DSH自动恢复、Win32无resize移动、长时窗口稳定性回归及小范围OS命中/可信按钮输入验证）。
 
 ## 复现
 

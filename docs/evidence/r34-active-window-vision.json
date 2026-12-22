@@ -1,7 +1,7 @@
 {
   "kind": "lux-r34-active-window-vision-smoke",
   "passed": true,
-  "runtime": "111e01572bc96d48c1a4cdc2127d6db0818982a563adcf4f783bd8dafb8b3b77",
+  "runtime": "8d6958e669f2ccfc0cae816447c52fdda53282af019283481e9129a0b3f0773b",
   "trigger": {
     "ui": "Desk → 注视当前窗口",
     "origin": "ui",
@@ -30,10 +30,10 @@
     "normalizedPreview": "火星温室实验记录\n水循环系统检查\n罗勒幼苗已经发芽\n回收水足够，周五检查光照"
   },
   "understanding": {
-    "summary": "我注意到火星温室实验记录显示水循环系统正常，罗勒幼苗已发芽，周五将检查光照。",
+    "summary": "我注意到火星温室实验记录显示罗勒幼苗已发芽，回收水足够，计划周五检查光照。",
     "model": "Qwen3.5-4B",
     "engine": "llama.cpp llama-server.exe",
-    "elapsedMs": 2529,
+    "elapsedMs": 2515,
     "fallback": false
   },
   "gaze": {
@@ -45,7 +45,7 @@
     "nativeClip": "Idle1"
   },
   "speech": {
-    "text": "我注意到火星温室实验记录显示水循环系统正常，罗勒幼苗已发芽，周五将检查光照。",
+    "text": "我注意到火星温室实验记录显示罗勒幼苗已发芽，回收水足够，计划周五检查光照。",
     "displayWholeAtStart": true,
     "synthesisMode": "whole-sentence",
     "synthesisCalls": 1

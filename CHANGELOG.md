@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.1 — 2026-12-23
+
+### Fixed
+
+- R36: intermittent skirt twitching during idle attention turns. The original
+  additive TurnL/TurnR cloth deltas are Gaussian-smoothed (11 taps, sigma 60ms),
+  played once time-scaled, and applied through an eased envelope with peak gain
+  0.34. Original mesh/skeleton/PBR/base clips are unchanged.
+- Real native presented-frame diagnostics: peak effective skirt angle falls
+  from 68.455° to 21.789° and peak angular velocity from 494.5°/s to
+  180.3°/s. Native selftests15/15 and real turn/window-vision regressions pass.
+- Downloader package moves to0.1.1 and downloads only checksummed R36 parts.
+
+
 ## v0.1.0 — 2026-12-23
 
 First GitHub-facing release label for the sealed Windows x64 production bundle.

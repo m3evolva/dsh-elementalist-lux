@@ -12,32 +12,32 @@ import { execFileSync, spawn } from 'node:child_process'
 import { pipeline } from 'node:stream/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 
-export const RELEASE = 'v0.1.0'
-export const PACKAGE_VERSION = '1.2.2'
+export const RELEASE = 'v0.1.1'
+export const PACKAGE_VERSION = '0.1.1'
 export const REPOSITORY = 'm3evolva/dsh-elementalist-lux'
 export const RELEASE_BASE_URL = `https://github.com/${REPOSITORY}/releases/download/${RELEASE}`
 
-export const ARCHIVE_NAME = 'dsh-elementalist-lux-v0.1.0-Windows-x64.zip'
-export const ARCHIVE_BYTES = 3839496130
-export const ARCHIVE_SHA256 = 'cab1d5e1d1aa7d4e49219b735093ff437566c43aff2ca68063c76635de245323'
+export const ARCHIVE_NAME = 'dsh-elementalist-lux-v0.1.1-Windows-x64.zip'
+export const ARCHIVE_BYTES = 3839623189
+export const ARCHIVE_SHA256 = 'bffea3113c68021adf4b303222bc32cc28b88716aa3478475d983a74028c723b'
 export const RUNTIME_ROOT_NAME = 'dsh-elementalist-lux'
-export const RUNTIME_FILES = 14275
-export const RUNTIME_BYTES = 6457285252
+export const RUNTIME_FILES = 14280
+export const RUNTIME_BYTES = 6460003160
 export const PARTS = Object.freeze([
   {
     name: `${ARCHIVE_NAME}.part-001`,
     bytes: 1610612736,
-    sha256: 'f10c84c465fdf6369ee119e0b2339f6ee1bc6be0f5b527e5c4674c08a910d5ce',
+    sha256: '33851eadead09829be474bc91be3cbc743accff392653d8aa57dc890b1c92674',
   },
   {
     name: `${ARCHIVE_NAME}.part-002`,
     bytes: 1610612736,
-    sha256: 'b97aab20b88eaf7f06d921a00f9b06177863b4c0ad1e90bf2d91f10f60c7ba78',
+    sha256: '149cc5148e20e7bfb81178ae89e5a59dec6272cd99eca9d3f3cbb8d91b64fb45',
   },
   {
     name: `${ARCHIVE_NAME}.part-003`,
-    bytes: 618270658,
-    sha256: '7dcad6ae08bee791359cb6ded6476d2f2ec5310ec4fff25b034cdf2bf3511bd3',
+    bytes: 618397717,
+    sha256: '8aaab581ab41f7d59dcb6884ab5b612f9c9605e38942a26b7fb3252381353c78',
   },
 ])
 export const TOTAL_DOWNLOAD_BYTES = PARTS.reduce((sum, part) => sum + part.bytes, 0)

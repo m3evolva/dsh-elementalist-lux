@@ -1,6 +1,6 @@
 {
   "name": "dsh-elementalist-lux",
-  "version": "1.2.2",
+  "version": "0.1.1",
   "private": true,
   "description": "Elementalist Lux · 大元素使 拉克丝 · native D3D12 companion with the Elemental Ward book and local per-form OpenAudio S1-mini speech",
   "icon": "icon.webp",

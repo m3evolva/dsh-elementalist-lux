@@ -62,3 +62,7 @@ See `NOTICE.md` and `RAW-SOURCES.md`. No license is granted for public
 redistribution. The required screen-look path is manual/local and the release
 does not upload screenshots. Do not commit local profiles, API keys, personal
 screenshots, OCR logs or chat transcripts to the repository.
+
+## R36 / v0.1.1
+
+This snapshot fixes intermittent skirt twitching by stabilizing the additive TurnL/R cloth layer only. Measured native presented-frame peak skirt angle is 21.789° (raw 68.455°) and peak angular speed 180.3°/s (raw 494.5°/s). Mesh, skeleton, PBR and all prior features are unchanged. The R36 installer downloads only v0.1.1 assets.

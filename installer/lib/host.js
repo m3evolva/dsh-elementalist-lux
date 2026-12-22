@@ -1,4 +1,4 @@
-// Elementalist Lux v0.1.0 downloader edition.
+// Elementalist Lux v0.1.1 downloader edition (R36 runtime).
 // This entry stays small so DSH can install the plugin quickly. On activation
 // it obtains the verified full runtime, then hands the same Cordis context to
 // the real host.js from that runtime.

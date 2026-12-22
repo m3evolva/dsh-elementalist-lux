@@ -23,3 +23,6 @@ The bundled fallback synthesizes new lines on the host using [ZipVoice](https://
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) Node and Windows x64 runtime packages 1.13.8, [ONNX Runtime](https://github.com/microsoft/onnxruntime) and [eSpeak NG](https://github.com/espeak-ng/espeak-ng) language data.
 - [ZipVoice](https://github.com/k2-fsa/ZipVoice) distilled int8 Chinese and English Emilia model, archive SHA-256 `77219c8b40f4ee8d73a7f902305ff6c1128ef9b54461c41b4ca6ed890b6c2803`.
 - [Vocos](https://github.com/gemelo-ai/vocos) 24 kHz vocoder, ONNX file SHA-256 `bcb3b970e384161c4d634f0bb9e999ff1c471b34c9bc0b1049a5014065ed3cc0`.
+
+
+R36 / v0.1.1 installer note: downloads the R36 runtime only. Original character, voice, extracted game data and third-party model rights remain with their holders; no additional redistribution rights are granted by the MIT-licensed installer code.
