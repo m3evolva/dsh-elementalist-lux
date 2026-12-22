@@ -5,7 +5,7 @@
 ## 安装
 
 1. 在 DSH Desktop 打开 **插件 → 添加插件**。
-2. 填入 v0.1.0 Release 资产的地址，或下载 `.tgz` 后填入它的绝对路径：
+2. 填入 v0.1.0 Release 资产的地址；如果 DSH 的 pnpm 通过 URL 拉取 `.tgz` 时网络超时，可先在浏览器打开 Release 页面下载 `.tgz`，再填入它的绝对路径：
 
    `https://github.com/m3evolva/dsh-elementalist-lux/releases/download/v0.1.0/dsh-elementalist-lux-1.2.2.tgz`
 
@@ -20,7 +20,7 @@
 - 合并时磁盘上会同时存在分卷与完整 ZIP（约 7.7 GB），随后删除分卷；解压时同时存在 ZIP 与解压内容（约 10.3 GB）。建议预留 **至少 15 GB** 空闲空间；成功后自动删除下载分卷与 ZIP，只保留约 6.46 GB 的运行时。
 - 运行时已经存在且校验标记完整时，后续启动不再下载。
 
-`/lux-install` 的进度同时保存在 `~/.dsh/elementalist-lux/installer-status.json`，详细事件写入同目录的 `installer.log`。如 GitHub 无法直连，可在启动 DSH 前设置 `HTTPS_PROXY` / `HTTP_PROXY`（取决于所用 Node 版本的代理支持），也可以先用浏览器手动下载三卷与 `reassemble-full.ps1`。
+`/lux-install` 的进度同时保存在 `~/.dsh/elementalist-lux/installer-status.json`，详细事件写入同目录的 `installer.log`。下载器使用 Windows 自带的 `curl.exe` 获取三个分卷：它遵循 `HTTPS_PROXY` / `HTTP_PROXY` 环境变量；没有设置时会读取当前用户的 Windows 系统代理（与浏览器一致），也可以设置 `LUX_INSTALL_DIRECT=1` 强制直连。如果把 URL 填进 DSH 插件管理时 pnpm 自身无法下载这 31 KB 的 `.tgz`，用浏览器先下载再填本地绝对路径即可。若仍无法下载分卷，也可以手动下载三卷与 `reassemble-full.ps1`。
 
 ## 限制与权利声明
 
