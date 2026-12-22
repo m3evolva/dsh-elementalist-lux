@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/m3evolva/dsh-elementalist-lux/v0.1.0/docs/media/release-banner.png" alt="Elementalist Lux DSH v0.1.0 — 大元素使拉克丝" width="100%">
+  <img src="docs/media/Lux_ElementalistCircle.webp" alt="Elementalist Lux DSH v0.1.0 — 大元素使拉克丝" width="128" height="128">
   <h1>Elementalist Lux DSH · v0.1.0</h1>
   <p><strong>大元素使拉克丝 · 本地 Windows 桌面伴侣</strong><br>Production R35 · Application 1.2.2 · Windows x64</p>
   <p>
@@ -30,7 +30,7 @@
 | 🔗 | **Harness 工作生命周期** | `thinking → Reading`；`complete / interrupted / problem / host-exit → 停止任务阅读并回 Idle1`；按 `session.id` 跟踪并发任务，保留旧消息兼容 |
 | 👁️ | **按需注视活动窗口** | Desk →「注视当前窗口」：本地窗口缩略图 → Windows OCR → 本地 Qwen 一句话理解 → 整句语音 → 原版转身层面向窗口并注视约 15 秒；截图不保存、不上传 |
 
-![Light 形态 R35 PBR 实际渲染](https://raw.githubusercontent.com/m3evolva/dsh-elementalist-lux/v0.1.0/docs/media/Light-r35.png)
+![Elementalist Lux 大元素使拉克丝头像](docs/media/Lux_ElementalistCircle.webp)
 
 ## 🚀 v0.1.0 / R35 更新内容
 
@@ -52,8 +52,8 @@
 <table>
 <tr><th>R34 原材质</th><th>R35 PBR</th></tr>
 <tr>
-<td><img src="https://raw.githubusercontent.com/m3evolva/dsh-elementalist-lux/v0.1.0/docs/media/Light-r34-zoom.png" alt="R34 original material"></td>
-<td><img src="https://raw.githubusercontent.com/m3evolva/dsh-elementalist-lux/v0.1.0/docs/media/Light-r35-zoom.png" alt="R35 PBR material"></td>
+<td><img src="docs/media/Light-r34-zoom.png" alt="R34 original material"></td>
+<td><img src="docs/media/Light-r35-zoom.png" alt="R35 PBR material"></td>
 </tr>
 </table>
 </details>
