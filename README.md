@@ -13,7 +13,27 @@
 </div>
 
 > [!IMPORTANT]
-> **这是非官方、非商业、私人爱好者构建，不是开源授权发布。** 角色的模型、原声、提取的游戏数据和第三方模型权重不因本页而获得再分发许可。请保持仓库为 **Private**，并仅在权利持有人许可的范围内分享二进制资产。源码快照只包含可审计的原创代码、文档、测试和小型验证证据，不包含模型权重、游戏素材或可执行运行时。
+> **这是非官方、非商业的爱好者构建，不是开源授权发布。** 角色的模型、原声、提取的游戏数据和第三方模型权重不因本页而获得再分发许可；请在权利持有人许可的范围内使用和分享二进制资产。源码快照只包含可审计的原创代码、文档、测试和小型验证证据，不包含模型权重、游戏素材或可执行运行时；完整运行时由本仓库的 v0.1.0 Release 提供。
+
+## ⚡ 一键安装（DSH 下载器，推荐）
+
+1. 打开 DSH Desktop 的 **插件 → 添加插件**。
+2. 在「包名或地址」中粘贴 v0.1.0 安装器地址：
+
+   ```text
+   https://github.com/m3evolva/dsh-elementalist-lux/releases/download/v0.1.0/dsh-elementalist-lux-1.2.2.tgz
+   ```
+
+   也可以先下载该 `.tgz`，再填写文件的绝对路径。
+3. 安装并启用。首次启用后，下载器会在后台从本 Release 下载三个分卷、校验 SHA-256、合并并解压完整运行时；完成后自动加载拉克丝。
+4. 下载过程中在对话输入 `/lux-install` 查看进度；中断后输入 `/lux-install retry` 继续。完整运行时就绪后使用原有的 `/lux`、`/lux desktop`、`/lux status` 等命令。
+
+- **安装器文件**：[dsh-elementalist-lux-1.2.2.tgz](https://github.com/m3evolva/dsh-elementalist-lux/releases/download/v0.1.0/dsh-elementalist-lux-1.2.2.tgz) · 30,314 bytes · SHA-256 `2f05372518e63325abf32010f4266d7548e84c565f6660508d40f274f9adeecc`
+- **大小与磁盘**：下载 3,839,496,130 bytes（约 3.84 GB）；解压后 14,275 个文件 / 6,457,285,252 bytes（约 6.46 GB）。安装过程磁盘峰值约 10.3 GB，建议预留至少 15 GB 空闲空间；成功后自动删除分卷与 ZIP。
+- **存放位置**：`%USERPROFILE%\.dsh\elementalist-lux`（设置 `DSH_HOME` 时为 `%DSH_HOME%\elementalist-lux`）。进度在 `installer-status.json`，日志在 `installer.log`。
+- **网络与平台**：Windows 11 x64；首次安装需能访问 GitHub Releases。下载中断后，重新启用插件或执行 `/lux-install retry` 会从断点续传并重新校验分卷。
+- **与旧安装的关系**：安装器使用插件名 `dsh-elementalist-lux`。如果当前 DSH 已通过本地目录链接安装同名 1.2.2，请不要把两种方式同时装进同一个 profile；先移除旧条目，再安装 Release 的 `.tgz`。
+- 安装器 `.tgz` 只含下载器代码，不含权重、模型或原生程序。如不希望自动下载，可按下面的手动方式使用已校验的三卷与 `reassemble-full.ps1`。安装器源码位于仓库的 `installer/` 目录。
 
 ## ✨ 这是什么
 
@@ -91,7 +111,9 @@
 
 > GitHub 单个 Release Asset 上限为 2 GiB。因此原始 3.84 GB 的完整生产 ZIP 被无损拆成三个 `< 2 GiB` 的分卷，必须三个全部下载后校验并还原。**只下载某一个分卷不能解压。**
 
-### 完整 Windows x64 二进制包（推荐最终用户）
+### 手动下载完整 Windows x64 二进制包（备用）
+
+> 一般用户推荐使用上面的下载器。下面是原有的手动安装方式：
 
 | 文件 | 大小 | SHA-256 |
 | --- | ---: | --- |
