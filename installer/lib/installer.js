@@ -8,7 +8,7 @@ import { appendFileSync, closeSync, createReadStream, createWriteStream, existsS
 import { open as openFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { pipeline } from 'node:stream/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 
@@ -260,19 +260,70 @@ async function hashFile(path, signal, onProgress) {
   return { sha256: hash.digest('hex'), bytes }
 }
 
+function isLoopbackAsset(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase()
+    return host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]'
+  } catch {
+    return false
+  }
+}
+
+let cachedSystemProxy
+
+// curl.exe reads proxy environment variables itself. On Windows, when no
+// environment proxy is set, also honor the per-user system proxy (the same one
+// the browser uses). This matters for large downloads from GitHub Releases.
+function getSystemProxyUrl() {
+  if (cachedSystemProxy !== undefined) return cachedSystemProxy
+  cachedSystemProxy = null
+  if (process.env.LUX_INSTALL_DIRECT === '1') return null
+  if (['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'ALL_PROXY', 'all_proxy'].some((name) => process.env[name])) return null
+  try {
+    const reg = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe')
+    if (!existsSync(reg)) return null
+    const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'
+    const enabledOut = execFileSync(reg, ['query', key, '/v', 'ProxyEnable'], { encoding: 'utf8', windowsHide: true, timeout: 5000 })
+    const enabled = /REG_DWORD\s+0x([0-9a-f]+)/i.exec(enabledOut)
+    if (!enabled || Number.parseInt(enabled[1], 16) !== 1) return null
+    const serverOut = execFileSync(reg, ['query', key, '/v', 'ProxyServer'], { encoding: 'utf8', windowsHide: true, timeout: 5000 })
+    const raw = /ProxyServer\s+REG_SZ\s+(.+)/i.exec(serverOut)?.[1]?.trim()
+    if (!raw) return null
+    let value = raw
+    if (raw.includes('=')) {
+      const entries = new Map()
+      for (const item of raw.split(';')) {
+        const at = item.indexOf('=')
+        if (at > 0) entries.set(item.slice(0, at).trim().toLowerCase(), item.slice(at + 1).trim())
+      }
+      value = entries.get('https') || entries.get('http') || ''
+    }
+    if (!value) return null
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) value = `http://${value}`
+    cachedSystemProxy = value
+  } catch {
+    cachedSystemProxy = null
+  }
+  return cachedSystemProxy
+}
+
 async function downloadPart(part, index, options) {
   const { paths, reporter, signal, baseUrl, beforeBytes, maxAttempts = MAX_ATTEMPTS } = options
   const destination = join(paths.downloadDir, part.name)
   const url = `${baseUrl.replace(/\/$/, '')}/${part.name}`
+  const curl = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'curl.exe')
+  if (!existsSync(curl)) throw new Error(`找不到 Windows 自带的下载工具：${curl}`)
+  const proxy = isLoopbackAsset(url) ? null : getSystemProxyUrl()
   const setProgress = (bytes, message) => {
-    const downloadedBytes = beforeBytes + Math.min(bytes, part.bytes)
+    const safeBytes = Math.max(0, Math.min(bytes, part.bytes))
+    const downloadedBytes = beforeBytes + safeBytes
     reporter.progress({
       phase: 'downloading',
       message,
       currentAsset: part.name,
       assetIndex: index + 1,
       assetCount: PARTS.length,
-      assetBytes: Math.min(bytes, part.bytes),
+      assetBytes: safeBytes,
       assetTotalBytes: part.bytes,
       downloadedBytes,
       totalBytes: TOTAL_DOWNLOAD_BYTES,
@@ -303,60 +354,61 @@ async function downloadPart(part, index, options) {
         }
       }
 
-      setProgress(existing, existing > 0 ? `正在续传 ${part.name}…` : `正在下载 ${part.name}…`)
-      if (attempt === 1) reporter.log(`Downloading ${part.name} (${part.bytes} bytes)`)
+      const progressMessage = existing > 0 ? `正在续传 ${part.name}…` : `正在下载 ${part.name}…`
+      setProgress(existing, progressMessage)
+      if (attempt === 1) reporter.log(`Downloading ${part.name} (${part.bytes} bytes)${proxy ? ' via Windows system proxy' : ''}`)
       else reporter.log(`Retry ${attempt}/${maxAttempts}: ${part.name}`)
 
-      const headers = { 'User-Agent': USER_AGENT }
-      if (existing > 0) headers.Range = `bytes=${existing}-`
-      let response
-      try {
-        response = await fetch(url, { headers, redirect: 'follow', signal })
-      } catch (error) {
-        throw new Error(`请求失败：${errorText(error)}`)
-      }
+      const args = ['--location', '--fail', '--silent', '--show-error', '--connect-timeout', '30', '--output', destination]
+      if (existing > 0) args.push('--continue-at', '-')
+      if (proxy) args.push('--proxy', proxy)
+      args.push(url)
 
-      if (response.status === 416 && existing > 0) {
-        try { await response.body?.cancel() } catch { /* response already closed */ }
-        rmSync(destination, { force: true })
-        throw new Error('服务器不接受续传范围，将从头下载。')
-      }
-      if (response.status !== 200 && response.status !== 206) {
-        const statusText = response.statusText ? ` ${response.statusText}` : ''
-        try { await response.body?.cancel() } catch { /* response already closed */ }
-        throw new Error(`HTTP ${response.status}${statusText}`)
-      }
-      if (response.status === 206 && existing === 0) {
-        try { await response.body?.cancel() } catch { /* response already closed */ }
-        throw new Error('服务器返回了意外的 HTTP 206 续传响应。')
-      }
-      if (!response.body) throw new Error('服务器响应没有内容。')
-
-      const append = response.status === 206 && existing > 0
-      if (!append) existing = 0
-      let received = existing
-      let lastProgressAt = Date.now()
-      const messageBase = append ? `正在续传 ${part.name}…` : `正在下载 ${part.name}…`
-
-      async function* trackedBody() {
-        for await (const chunk of response.body) {
-          if (signal?.aborted) throw abortError()
-          received += chunk.length
-          const now = Date.now()
-          if (now - lastProgressAt > 400) {
-            lastProgressAt = now
-            setProgress(received, messageBase)
-          }
-          yield chunk
+      await new Promise((resolve, reject) => {
+        let child
+        try {
+          child = spawn(curl, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], ...(signal ? { signal } : {}) })
+        } catch (error) {
+          reject(error)
+          return
         }
-      }
+        let stderr = ''
+        let settled = false
+        const timer = setInterval(() => {
+          try {
+            const size = existsSync(destination) ? statSync(destination).size : 0
+            setProgress(size, progressMessage)
+          } catch { /* the file may be between create and stat */ }
+        }, 500)
+        timer.unref?.()
+        const finish = (error) => {
+          if (settled) return
+          settled = true
+          clearInterval(timer)
+          if (error) reject(error)
+          else resolve()
+        }
+        child.stderr.setEncoding('utf8')
+        child.stderr.on('data', (chunk) => { stderr = (stderr + chunk).slice(-8000) })
+        child.once('error', (error) => finish(error))
+        child.once('close', (code, childSignal) => {
+          const size = existsSync(destination) ? statSync(destination).size : 0
+          if (code === 0) {
+            setProgress(size, progressMessage)
+            finish()
+            return
+          }
+          const detail = stderr.trim().slice(-2000) || '无错误输出'
+          const error = new Error(`curl 退出码 ${code}${childSignal ? `（${childSignal}）` : ''}：${detail}`)
+          error.curlExit = code
+          finish(error)
+        })
+      })
 
-      const output = createWriteStream(destination, { flags: append ? 'a' : 'w', highWaterMark: 1024 * 1024 })
-      await pipeline(trackedBody(), output, signal ? { signal } : {})
-      setProgress(received, `正在校验 ${part.name}…`)
-
-      if (received !== part.bytes) throw new Error(`下载不完整：期望 ${part.bytes} 字节，实际收到 ${received} 字节。`)
-      reporter.update({ phase: 'verifying', message: `正在校验 ${part.name} 的 SHA-256…`, currentAsset: part.name, assetIndex: index + 1, assetBytes: part.bytes, assetTotalBytes: part.bytes, assetProvider: baseUrl })
+      const size = existsSync(destination) ? statSync(destination).size : 0
+      setProgress(size, progressMessage)
+      reporter.update({ phase: 'verifying', message: `正在校验 ${part.name} 的 SHA-256…`, currentAsset: part.name, assetIndex: index + 1, assetBytes: Math.min(size, part.bytes), assetTotalBytes: part.bytes, assetProvider: baseUrl })
+      if (size !== part.bytes) throw new Error(`下载不完整：期望 ${part.bytes} 字节，实际收到 ${size} 字节。`)
       const checked = await hashFile(destination, signal, (bytes) => {
         reporter.progress({ message: `正在校验 ${part.name}：${Math.floor(bytes / part.bytes * 100)}%` })
       })
@@ -369,6 +421,10 @@ async function downloadPart(part, index, options) {
       return
     } catch (error) {
       if (signal?.aborted || error?.name === 'AbortError') throw abortError()
+      if (error?.curlExit === 33) {
+        // HTTP range not satisfiable: a damaged/stale resume file must be dropped.
+        try { rmSync(destination, { force: true }) } catch { /* best effort */ }
+      }
       const message = errorText(error)
       reporter.log(`${part.name} attempt ${attempt}/${maxAttempts} failed: ${message}`)
       if (attempt >= maxAttempts) throw new Error(`下载 ${part.name} 失败：${message}`)
@@ -382,7 +438,6 @@ async function downloadPart(part, index, options) {
     }
   }
 }
-
 async function ensureArchive(paths, reporter, signal) {
   const zipPath = paths.archivePath
   mkdirSync(paths.downloadDir, { recursive: true })

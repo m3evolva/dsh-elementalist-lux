@@ -28,7 +28,7 @@
 3. 安装并启用。首次启用后，下载器会在后台从本 Release 下载三个分卷、校验 SHA-256、合并并解压完整运行时；完成后自动加载拉克丝。
 4. 下载过程中在对话输入 `/lux-install` 查看进度；中断后输入 `/lux-install retry` 继续。完整运行时就绪后使用原有的 `/lux`、`/lux desktop`、`/lux status` 等命令。
 
-- **安装器文件**：[dsh-elementalist-lux-1.2.2.tgz](https://github.com/m3evolva/dsh-elementalist-lux/releases/download/v0.1.0/dsh-elementalist-lux-1.2.2.tgz) · 30,314 bytes · SHA-256 `2f05372518e63325abf32010f4266d7548e84c565f6660508d40f274f9adeecc`
+- **安装器文件**：[dsh-elementalist-lux-1.2.2.tgz](https://github.com/m3evolva/dsh-elementalist-lux/releases/download/v0.1.0/dsh-elementalist-lux-1.2.2.tgz) · 31,123 bytes · SHA-256 `baae06ad9ed66594501ab631e374c0cbcc941399e98af94657af5002b7515644`
 - **大小与磁盘**：下载 3,839,496,130 bytes（约 3.84 GB）；解压后 14,275 个文件 / 6,457,285,252 bytes（约 6.46 GB）。安装过程磁盘峰值约 10.3 GB，建议预留至少 15 GB 空闲空间；成功后自动删除分卷与 ZIP。
 - **存放位置**：`%USERPROFILE%\.dsh\elementalist-lux`（设置 `DSH_HOME` 时为 `%DSH_HOME%\elementalist-lux`）。进度在 `installer-status.json`，日志在 `installer.log`。
 - **网络与平台**：Windows 11 x64；首次安装需能访问 GitHub Releases。下载中断后，重新启用插件或执行 `/lux-install retry` 会从断点续传并重新校验分卷。
