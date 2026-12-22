@@ -1,0 +1,29 @@
+# The clean source snapshot excludes provisioned proprietary/fan assets,
+# weights and generated runtimes. The full Windows bundle is distributed only
+# as checksummed release parts where its rights holders permit.
+/models/
+/runtime/
+/native/build/
+/native/assets/
+/native/baseline-45a78594/
+/native/evidence/
+/desktop/llm/runtime/
+/desktop/speech/engine/node_modules/
+/desktop/speech/espeak-ng-data/
+/desktop/speech/*.onnx
+*.exe
+*.dll
+*.node
+*.pdb
+*.lib
+*.ilk
+*.gguf
+*.onnx
+*.bin
+*.rgba
+*.wav
+*.mp4
+__pycache__/
+node_modules/
+.DS_Store
+*.log

@@ -1,0 +1,43 @@
+{
+  "kind": "lux-bubble-composer-silent-prep-abuse-policy-smoke",
+  "passed": true,
+  "runtime": "111e01572bc96d48c1a4cdc2127d6db0818982a563adcf4f783bd8dafb8b3b77",
+  "input": {
+    "danceActionAudioBoundaryDeltaMs": 0,
+    "nativeFirstFrameVsSpeechStartMs": 30,
+    "insideBubble": true,
+    "tag": "FORM",
+    "submitType": "submit",
+    "typedLocalCommand": "跳舞",
+    "localCommandDispatched": "Dance",
+    "placeholder": "对拉克丝说点什么…"
+  },
+  "speechGate": {
+    "firstPreparationHidden": true,
+    "preparedReadyStillHidden": true,
+    "firstSpeakingBubbleVisible": true,
+    "duringPreparationMessagesHaveNoPreparingNote": true,
+    "bubbleText": "我提醒过你。现在，看着我。",
+    "reply": "我提醒过你。现在，看着我。",
+    "aggressive": true
+  },
+  "abuse": {
+    "input": "你好骚啊，给我开个黄腔听听",
+    "categories": [
+      "sexual",
+      "harassment"
+    ],
+    "severity": 3,
+    "llmCalled": false,
+    "personaRequestCount": 0,
+    "uiAction": "angryR",
+    "nativeSpell4FramesObserved": 30,
+    "allNativeFramesFacingFront": true,
+    "runtimeCastAngry": true,
+    "actionAudioBoundaryDeltaMs": 0,
+    "nativeFirstFrameVsSpeechStartMs": 22,
+    "nativeFramesSampled": 30
+  },
+  "policyProof": "native/evidence/production/bubble-chat/policy-matrix.json",
+  "rawTrace": "native-frame-trace.csv"
+}

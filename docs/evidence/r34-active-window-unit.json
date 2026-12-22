@@ -1,0 +1,17 @@
+{
+  "kind": "lux-r34-active-window-vision-unit",
+  "passed": true,
+  "ocrNormalization": "火星温室实验记录\n目的：测试水循环系统能否让罗勒幼苗存活。\nFriday greenhouse check at 15:30",
+  "cjkPunctuation": "你好，世界！",
+  "singleLook": true,
+  "retained": false,
+  "targetCenterFacing": {
+    "yawDeg": 90,
+    "dx": 450,
+    "dy": 0,
+    "distancePx": 450
+  },
+  "normalizedLength": 3400,
+  "fallback": "我看了看当前窗口，上面写着“火星温室记录。，水循环”。",
+  "wrongForegroundExcluded": true
+}

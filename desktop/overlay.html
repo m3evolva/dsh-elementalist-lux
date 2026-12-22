@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>Elementalist Lux · Interactive overlay</title>
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+<div id="stage" data-form="Light">
+  <!-- Invisible grip over the native-rendered character. It never draws a character
+       or creates a WebGL context: the only pixels come from the D3D12 window behind. -->
+  <div id="hit" role="button" tabindex="0" aria-label="大元素使 拉克丝，左键拖动或轻点，右键打开交互菜单"></div>
+  <div id="label" aria-hidden="true"></div>
+  <div id="bubble" hidden aria-live="polite"><img alt=""><div class="bubble-copy"><span></span><small hidden></small><form id="bubbleForm"><input id="bubbleInput" maxlength="140" autocomplete="off" aria-label="回复拉克丝" placeholder="对拉克丝说点什么…"><button type="submit" aria-label="发送">➤</button></form></div></div>
+  <section id="panel" hidden aria-label="Elementalist Lux 用户交互界面">
+    <header>
+      <img src="../art/lux.webp" alt="">
+      <div><h1></h1><small></small></div>
+      <button id="close" type="button" aria-label="关闭">×</button>
+    </header>
+    <nav id="nav"></nav>
+    <div id="choices"></div>
+    <form id="chatForm"><input id="chat" maxlength="140" autocomplete="off" placeholder="和拉克丝说点什么…"><button type="submit" aria-label="发送">➤</button></form>
+  </section>
+</div>
+<script src="overlay.js"></script>
+</body>
+</html>

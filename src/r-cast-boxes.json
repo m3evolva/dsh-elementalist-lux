@@ -1,0 +1,36 @@
+{
+  "Water/r_cas/3": {
+    "name": "smoke3",
+    "position": [
+      0,
+      0,
+      -800
+    ],
+    "shape": {
+      "type": "box",
+      "size": [
+        15,
+        5,
+        1000
+      ],
+      "flags": 1
+    }
+  },
+  "Water/r_cas/4": {
+    "name": "smoke2",
+    "position": [
+      0,
+      0,
+      -1500
+    ],
+    "shape": {
+      "type": "box",
+      "size": [
+        15,
+        5,
+        1000
+      ],
+      "flags": 1
+    }
+  }
+}

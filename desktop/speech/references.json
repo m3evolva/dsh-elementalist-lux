@@ -1,0 +1,82 @@
+{
+  "zh_Light": {
+    "clip": "cn_405201794",
+    "text": "道路已经显现，我要选定自己的命运了。"
+  },
+  "en_Light": {
+    "clip": "en_Light_Move_1",
+    "text": "Light is but one of many paths."
+  },
+  "zh_Air": {
+    "clip": "cn_809886716",
+    "text": "我从来没发觉，每一次呼吸都如此神奇。"
+  },
+  "en_Air": {
+    "clip": "en_Air_Move_1",
+    "text": "Flighty and unpredictable? I'm just a free spirit!"
+  },
+  "zh_Dark": {
+    "clip": "cn_239122993",
+    "text": "并非是我选择了黑暗，是黑暗选择了我。"
+  },
+  "en_Dark": {
+    "clip": "en_Dark_Move_0",
+    "text": "Darkness isn't evil. It's honest."
+  },
+  "zh_Fire": {
+    "clip": "cn_1126573628",
+    "text": "我的情感有时会左右我的行动。"
+  },
+  "en_Fire": {
+    "clip": "en_Fire_Move_1",
+    "text": "Starting a fire is simple. Extinguishing one, not so much."
+  },
+  "zh_Ice": {
+    "clip": "cn_1452466858",
+    "text": "寒冷再也不会烦扰我。"
+  },
+  "en_Ice": {
+    "clip": "en_Ice_Move_1",
+    "text": "Cold calculation is the key to victory."
+  },
+  "zh_Magma": {
+    "clip": "cn_1256041497",
+    "text": "人人都会害怕石与火的河流。"
+  },
+  "en_Magma": {
+    "clip": "en_Magma_Move_0",
+    "text": "My fury will not be contained!"
+  },
+  "zh_Mystic": {
+    "clip": "cn_111900987",
+    "text": "梦是记忆，是魔力，是愿望。"
+  },
+  "en_Mystic": {
+    "clip": "en_Mystic_Move_0",
+    "text": "The world delights if you let it!"
+  },
+  "zh_Nature": {
+    "clip": "cn_740146535",
+    "text": "万物蜿蜒流转，我也必须面对波折。"
+  },
+  "en_Nature": {
+    "clip": "en_Nature_Move_1",
+    "text": "Creation meanders, and so must I."
+  },
+  "zh_Storm": {
+    "clip": "cn_1120360468",
+    "text": "风暴会让我们珍惜晴好的日子。"
+  },
+  "en_Storm": {
+    "clip": "en_Storm_Move_0",
+    "text": "Feel the electricity in the air!"
+  },
+  "zh_Water": {
+    "clip": "cn_1381291114",
+    "text": "思绪犹如流水，有时深远，有时肤浅。"
+  },
+  "en_Water": {
+    "clip": "en_Water_Move_1",
+    "text": "To be fluid is to adapt."
+  }
+}

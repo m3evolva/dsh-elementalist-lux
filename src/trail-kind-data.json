@@ -1,0 +1,1015 @@
+{
+  "schema": "lux-trail-kind-v1",
+  "provenance": {
+    "generatedBy": "_lux_debug/round153/build-trail-kind-data.cjs",
+    "readOnlyClients": [
+      {
+        "region": "KR",
+        "archive": "D:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Champions\\Lux.wad.client",
+        "wadBytes": 139084759,
+        "wadSha256": "2607ea237ad1bc383510c794249e04c817830d6b8374dbc1177f2fcf993b73e2"
+      },
+      {
+        "region": "CN",
+        "archive": "D:\\WeGameApps\\英雄联盟\\Game\\DATA\\FINAL\\Champions\\Lux.wad.client",
+        "wadBytes": 140045291,
+        "wadSha256": "d470987a20d51a96e12af5387ddb1515265a8a039c773997398d71164a43a05a"
+      }
+    ],
+    "identicalAcrossKRCN": true,
+    "recordHash": "a4e6da2e9d28336881bbddf3d70bf2f7f1eb20a7ceae10766e578a3d6bd2fbea",
+    "selected": 6,
+    "checksPassed": 78,
+    "propertyHashes": {
+      "primitive": "7b14f6",
+      "mTrail": "5e661fd4",
+      "mMode": "ac59cf4b",
+      "mCutoff": "ee88201d",
+      "birthVelocity": "fa41ab8d",
+      "birthAcceleration": "a24dc16e",
+      "velocity": "32741c32",
+      "birthRotation0": "5932ff9c",
+      "birthScale0": "f0eb7084",
+      "scale0": "d4e17a53",
+      "birthColor": "83cdeaa1",
+      "color": "3d7e6258",
+      "birthUvScrollRate": "cfb707de",
+      "emitterUvScrollRate": "52010b69"
+    },
+    "notes": [
+      "Primitive 0x5705625a is VfxPrimitiveArbitraryTrail; mTrail 0x00c2a390 has mMode=1 (wake), mCutoff=300, zero mBirthTilingSize.",
+      "Raw Float32 values are retained; prepared effect-data fields were verified against both clients before adding these fields."
+    ]
+  },
+  "records": {
+    "Fire": {
+      "i_wings": {
+        "Temp_Trail5": {
+          "emitterName": "Temp_Trail5",
+          "system": "i_wings",
+          "emitterHash": "4a9ffea3",
+          "textureKey": "t71",
+          "texturePath": "ASSETS/Characters/Lux/Skins/Skin07/Particles/Lux_Skin07_Z_Flame_trail_grey.tex",
+          "primitive": "VfxPrimitiveArbitraryTrail",
+          "primitiveHash": "5705625a",
+          "trail": {
+            "hash": "00c2a390",
+            "mode": 1,
+            "cutoff": 300,
+            "maxAddedPerFrame": 0,
+            "smoothingMode": 0,
+            "birthTilingSize": [
+              0,
+              0,
+              0
+            ]
+          },
+          "birthVelocity": [
+            0,
+            70,
+            0
+          ],
+          "birthAcceleration": [
+            0,
+            1000,
+            0
+          ],
+          "velocity": [
+            [
+              0,
+              0.20000000298023224,
+              0.6600000262260437,
+              1
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                -1000,
+                200,
+                100
+              ],
+              [
+                -1000,
+                500,
+                -100
+              ],
+              [
+                400,
+                0,
+                -200
+              ]
+            ]
+          ],
+          "birthRotation0": [
+            0,
+            30,
+            0
+          ],
+          "birthScale0": [
+            45,
+            75,
+            0
+          ],
+          "scale0": [
+            [
+              0,
+              0.5,
+              1
+            ],
+            [
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                0.25,
+                1,
+                1
+              ]
+            ]
+          ],
+          "birthColor": [
+            1,
+            0.9450979828834534,
+            0.5019609928131104,
+            1
+          ],
+          "color": [
+            [
+              0,
+              0.44999998807907104,
+              0.6000000238418579,
+              0.800000011920929,
+              0.8999999761581421,
+              1
+            ],
+            [
+              [
+                1,
+                0.9450979828834534,
+                0.5019609928131104,
+                1
+              ],
+              [
+                0.9137250185012817,
+                0.7215690016746521,
+                0.21960799396038055,
+                1
+              ],
+              [
+                0.7725489735603333,
+                0.37254899740219116,
+                0.043136999011039734,
+                1
+              ],
+              [
+                0.6470590233802795,
+                0.1411760002374649,
+                0.043136999011039734,
+                0.8470590114593506
+              ],
+              [
+                0.274509996175766,
+                0.00392200006172061,
+                0.00392200006172061,
+                0.24710500240325928
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          "rate": 100,
+          "particleLifetime": 0.07999999821186066,
+          "blendMode": 4,
+          "spawnShape": {
+            "hash": "ee39916f",
+            "offset": [
+              -5,
+              0,
+              10
+            ]
+          },
+          "birthUvScrollRate": [
+            -2.799999952316284,
+            0
+          ],
+          "emitterUvScrollRate": [
+            0.4000000059604645,
+            0
+          ]
+        },
+        "Temp_Trail7": {
+          "emitterName": "Temp_Trail7",
+          "system": "i_wings",
+          "emitterHash": "4ca001c9",
+          "textureKey": "t71",
+          "texturePath": "ASSETS/Characters/Lux/Skins/Skin07/Particles/Lux_Skin07_Z_Flame_trail_grey.tex",
+          "primitive": "VfxPrimitiveArbitraryTrail",
+          "primitiveHash": "5705625a",
+          "trail": {
+            "hash": "00c2a390",
+            "mode": 1,
+            "cutoff": 300,
+            "maxAddedPerFrame": 0,
+            "smoothingMode": 0,
+            "birthTilingSize": [
+              0,
+              0,
+              0
+            ]
+          },
+          "birthVelocity": [
+            0,
+            70,
+            0
+          ],
+          "birthAcceleration": [
+            0,
+            1000,
+            0
+          ],
+          "velocity": [
+            [
+              0,
+              0.20000000298023224,
+              0.6600000262260437,
+              1
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1000,
+                200,
+                100
+              ],
+              [
+                1000,
+                500,
+                -100
+              ],
+              [
+                -400,
+                0,
+                -200
+              ]
+            ]
+          ],
+          "birthRotation0": [
+            0,
+            -30,
+            0
+          ],
+          "birthScale0": [
+            45,
+            75,
+            0
+          ],
+          "scale0": [
+            [
+              0,
+              0.5,
+              1
+            ],
+            [
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                0.25,
+                1,
+                1
+              ]
+            ]
+          ],
+          "birthColor": [
+            1,
+            0.9450979828834534,
+            0.5019609928131104,
+            1
+          ],
+          "color": [
+            [
+              0,
+              0.44999998807907104,
+              0.6000000238418579,
+              0.800000011920929,
+              0.8999999761581421,
+              1
+            ],
+            [
+              [
+                1,
+                0.9450979828834534,
+                0.5019609928131104,
+                1
+              ],
+              [
+                0.9137250185012817,
+                0.7215690016746521,
+                0.21960799396038055,
+                1
+              ],
+              [
+                0.7725489735603333,
+                0.37254899740219116,
+                0.043136999011039734,
+                1
+              ],
+              [
+                0.6470590233802795,
+                0.1411760002374649,
+                0.043136999011039734,
+                0.8470590114593506
+              ],
+              [
+                0.274509996175766,
+                0.00392200006172061,
+                0.00392200006172061,
+                0.24710500240325928
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          "rate": 100,
+          "particleLifetime": 0.07999999821186066,
+          "blendMode": 4,
+          "spawnShape": {
+            "hash": "ee39916f",
+            "offset": [
+              10,
+              0,
+              10
+            ]
+          },
+          "birthUvScrollRate": [
+            -2.799999952316284,
+            0
+          ],
+          "emitterUvScrollRate": [
+            0.4000000059604645,
+            0
+          ]
+        }
+      }
+    },
+    "Dark": {
+      "i_wings": {
+        "Temp_Trail10": {
+          "emitterName": "Temp_Trail10",
+          "system": "i_wings",
+          "emitterHash": "a4e7ab0d",
+          "textureKey": "t3",
+          "texturePath": "ASSETS/Characters/Lux/Skins/Skin07/Particles/Lux_Skin07_Z_Magma_Scorched_Ground.tex",
+          "primitive": "VfxPrimitiveArbitraryTrail",
+          "primitiveHash": "5705625a",
+          "trail": {
+            "hash": "00c2a390",
+            "mode": 1,
+            "cutoff": 300,
+            "maxAddedPerFrame": 0,
+            "smoothingMode": 0,
+            "birthTilingSize": [
+              0,
+              0,
+              0
+            ]
+          },
+          "birthVelocity": [
+            0,
+            150,
+            0
+          ],
+          "birthAcceleration": [
+            0,
+            1000,
+            0
+          ],
+          "velocity": [
+            [
+              0,
+              0.20000000298023224,
+              0.6600000262260437,
+              1
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                -1000,
+                200,
+                100
+              ],
+              [
+                -1000,
+                500,
+                -100
+              ],
+              [
+                400,
+                0,
+                -200
+              ]
+            ]
+          ],
+          "birthRotation0": [
+            0,
+            30,
+            0
+          ],
+          "birthScale0": [
+            45,
+            75,
+            0
+          ],
+          "scale0": [
+            [
+              0,
+              0.5,
+              1
+            ],
+            [
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1
+              ]
+            ]
+          ],
+          "color": [
+            [
+              0,
+              0.44999998807907104,
+              0.6000000238418579,
+              0.800000011920929,
+              0.8999999761581421,
+              1
+            ],
+            [
+              [
+                0,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                0.22745099663734436,
+                0.7686269879341125,
+                1
+              ],
+              [
+                0,
+                0.19215700030326843,
+                0.764706015586853,
+                0.8470590114593506
+              ],
+              [
+                0,
+                0.06666699796915054,
+                0.6117650270462036,
+                0.24705900251865387
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          "rate": 100,
+          "particleLifetime": 0.07999999821186066,
+          "blendMode": 4,
+          "spawnShape": {
+            "hash": "ee39916f",
+            "offset": [
+              0,
+              0,
+              10
+            ]
+          },
+          "birthUvScrollRate": [
+            -2.799999952316284,
+            0
+          ],
+          "emitterUvScrollRate": [
+            0.4000000059604645,
+            0
+          ]
+        },
+        "Temp_Trail9": {
+          "emitterName": "Temp_Trail9",
+          "system": "i_wings",
+          "emitterHash": "56a01187",
+          "textureKey": "t3",
+          "texturePath": "ASSETS/Characters/Lux/Skins/Skin07/Particles/Lux_Skin07_Z_Magma_Scorched_Ground.tex",
+          "primitive": "VfxPrimitiveArbitraryTrail",
+          "primitiveHash": "5705625a",
+          "trail": {
+            "hash": "00c2a390",
+            "mode": 1,
+            "cutoff": 300,
+            "maxAddedPerFrame": 0,
+            "smoothingMode": 0,
+            "birthTilingSize": [
+              0,
+              0,
+              0
+            ]
+          },
+          "birthVelocity": [
+            0,
+            90,
+            0
+          ],
+          "birthAcceleration": [
+            0,
+            1000,
+            0
+          ],
+          "velocity": [
+            [
+              0,
+              0.20000000298023224,
+              0.6600000262260437,
+              1
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1000,
+                200,
+                100
+              ],
+              [
+                1000,
+                500,
+                -100
+              ],
+              [
+                -400,
+                0,
+                -200
+              ]
+            ]
+          ],
+          "birthRotation0": [
+            0,
+            30,
+            0
+          ],
+          "birthScale0": [
+            45,
+            75,
+            0
+          ],
+          "scale0": [
+            [
+              0,
+              0.5,
+              1
+            ],
+            [
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1
+              ]
+            ]
+          ],
+          "color": [
+            [
+              0,
+              0.44999998807907104,
+              0.6000000238418579,
+              0.800000011920929,
+              0.8999999761581421,
+              1
+            ],
+            [
+              [
+                0,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                0.22745099663734436,
+                0.7686269879341125,
+                1
+              ],
+              [
+                0,
+                0.19215700030326843,
+                0.764706015586853,
+                0.8470590114593506
+              ],
+              [
+                0,
+                0.06666699796915054,
+                0.6117650270462036,
+                0.24705900251865387
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          "rate": 100,
+          "particleLifetime": 0.07999999821186066,
+          "blendMode": 4,
+          "spawnShape": {
+            "hash": "ee39916f",
+            "offset": [
+              0,
+              0,
+              10
+            ]
+          },
+          "birthUvScrollRate": [
+            -2.799999952316284,
+            0
+          ],
+          "emitterUvScrollRate": [
+            0.4000000059604645,
+            0
+          ]
+        },
+        "Temp_Trail8": {
+          "emitterName": "Temp_Trail8",
+          "system": "i_wings",
+          "emitterHash": "55a00ff4",
+          "textureKey": "t71",
+          "texturePath": "ASSETS/Characters/Lux/Skins/Skin07/Particles/Lux_Skin07_Z_Flame_trail_grey.tex",
+          "primitive": "VfxPrimitiveArbitraryTrail",
+          "primitiveHash": "5705625a",
+          "trail": {
+            "hash": "00c2a390",
+            "mode": 1,
+            "cutoff": 300,
+            "maxAddedPerFrame": 0,
+            "smoothingMode": 0,
+            "birthTilingSize": [
+              0,
+              0,
+              0
+            ]
+          },
+          "birthVelocity": [
+            0,
+            140,
+            0
+          ],
+          "birthAcceleration": [
+            0,
+            1500,
+            0
+          ],
+          "velocity": [
+            [
+              0,
+              0.20000000298023224,
+              0.6600000262260437,
+              1
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                -750,
+                200,
+                100
+              ],
+              [
+                -750,
+                500,
+                -100
+              ],
+              [
+                300,
+                0,
+                -200
+              ]
+            ]
+          ],
+          "birthRotation0": [
+            0,
+            30,
+            0
+          ],
+          "birthScale0": [
+            45,
+            75,
+            0
+          ],
+          "scale0": [
+            [
+              0,
+              0.5,
+              1
+            ],
+            [
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                0.25,
+                1,
+                1
+              ]
+            ]
+          ],
+          "birthColor": [
+            1,
+            1,
+            1,
+            0.6039215922355652
+          ],
+          "color": [
+            [
+              0,
+              0.800000011920929,
+              0.8999999761581421,
+              1
+            ],
+            [
+              [
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                0.8470590114593506
+              ],
+              [
+                0.282353013753891,
+                0.01960800029337406,
+                0.4666669964790344,
+                0.24705900251865387
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          "rate": 100,
+          "particleLifetime": 0.07999999821186066,
+          "blendMode": 4,
+          "spawnShape": null,
+          "birthUvScrollRate": [
+            -2.799999952316284,
+            0
+          ],
+          "emitterUvScrollRate": [
+            0.4000000059604645,
+            0
+          ]
+        },
+        "Temp_Trail7": {
+          "emitterName": "Temp_Trail7",
+          "system": "i_wings",
+          "emitterHash": "4ca001c9",
+          "textureKey": "t71",
+          "texturePath": "ASSETS/Characters/Lux/Skins/Skin07/Particles/Lux_Skin07_Z_Flame_trail_grey.tex",
+          "primitive": "VfxPrimitiveArbitraryTrail",
+          "primitiveHash": "5705625a",
+          "trail": {
+            "hash": "00c2a390",
+            "mode": 1,
+            "cutoff": 300,
+            "maxAddedPerFrame": 0,
+            "smoothingMode": 0,
+            "birthTilingSize": [
+              0,
+              0,
+              0
+            ]
+          },
+          "birthVelocity": [
+            0,
+            140,
+            0
+          ],
+          "birthAcceleration": [
+            0,
+            1000,
+            0
+          ],
+          "velocity": [
+            [
+              0,
+              0.20000000298023224,
+              0.6600000262260437,
+              1
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                750,
+                200,
+                100
+              ],
+              [
+                750,
+                500,
+                -100
+              ],
+              [
+                -300,
+                0,
+                -200
+              ]
+            ]
+          ],
+          "birthRotation0": [
+            0,
+            30,
+            0
+          ],
+          "birthScale0": [
+            45,
+            75,
+            0
+          ],
+          "scale0": [
+            [
+              0,
+              0.5,
+              1
+            ],
+            [
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                0.25,
+                1,
+                1
+              ]
+            ]
+          ],
+          "birthColor": [
+            1,
+            1,
+            1,
+            0.6039215922355652
+          ],
+          "color": [
+            [
+              0,
+              0.800000011920929,
+              0.8999999761581421,
+              1
+            ],
+            [
+              [
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                0.8470590114593506
+              ],
+              [
+                0.282353013753891,
+                0.01960800029337406,
+                0.4666669964790344,
+                0.24705900251865387
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          ],
+          "rate": 100,
+          "particleLifetime": 0.07999999821186066,
+          "blendMode": 4,
+          "spawnShape": {
+            "hash": "ee39916f",
+            "offset": [
+              0,
+              0,
+              10
+            ]
+          },
+          "birthUvScrollRate": [
+            -2.799999952316284,
+            0
+          ],
+          "emitterUvScrollRate": [
+            0.4000000059604645,
+            0
+          ]
+        }
+      }
+    }
+  }
+}

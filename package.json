@@ -1,0 +1,62 @@
+{
+  "name": "dsh-elementalist-lux",
+  "version": "1.2.2",
+  "private": true,
+  "description": "Elementalist Lux · 大元素使 拉克丝 · native D3D12 companion with the Elementalist Ward book and local per-form OpenAudio S1-mini speech",
+  "icon": "art/lux.webp",
+  "type": "module",
+  "main": "./lib/host.js",
+  "exports": {
+    ".": "./lib/host.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "desktop-pet"
+  ],
+  "license": "SEE LICENSE IN NOTICE.md",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection"
+      ],
+      "platform": "web"
+    }
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@electron/get": "5.1.0",
+    "@electron-internal/extract-zip": "1.0.11"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-client-connection": ">=0.2.0-rc.1",
+    "@deepseek-ai/dsh-llm": ">=0.2.0-rc.1"
+  },
+  "devDependencies": {
+    "three": "0.181.2",
+    "esbuild": "0.25.12",
+    "@napi-rs/canvas": "0.1.80"
+  },
+  "scripts": {
+    "build": "node src/build.mjs",
+    "gpu-preview": "node tools/gpu-preview.cjs",
+    "portraits": "node tools/portraits/render.mjs",
+    "speech:test": "node native/test/s1mini-production.cjs"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-client-connection": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    }
+  }
+}

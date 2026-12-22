@@ -1,0 +1,269 @@
+{
+ "source": "Lux.wad.client/ASSETS/Characters/Lux/Skins/Skin07/Particles/*_gradient.tex",
+ "field": "8aa1ffc1 (ffa711fb gradient, 8bd46035.b4b427aa row, 9e52382f mode=10)",
+ "counts": {
+  "flame": 63,
+  "darkform": 7,
+  "storm": 4
+ },
+ "forms": {
+  "Magma": {
+   "i_weapon": {
+    "Glow": {
+     "palette": "flame",
+     "row": 6
+    },
+    "Glow_Core": {
+     "palette": "flame",
+     "row": 6
+    },
+    "Glow_Core1": {
+     "palette": "flame",
+     "row": 6
+    }
+   },
+   "i_collar": {
+    "Temp_GroundGlow3": {
+     "palette": "flame",
+     "row": 9
+    },
+    "Temp_GroundGlow4": {
+     "palette": "flame",
+     "row": 9
+    }
+   }
+  },
+  "Light": {
+   "i_weapon": {
+    "Top_FireGlow3": {
+     "palette": "flame",
+     "row": 1
+    },
+    "Top_FireGlow2": {
+     "palette": "flame",
+     "row": 1
+    }
+   }
+  },
+  "Dark": {
+   "i_weapon": {
+    "Highlight": {
+     "palette": "flame",
+     "row": 9
+    },
+    "OuterGlow": {
+     "palette": "flame",
+     "row": 1
+    },
+    "Lightning": {
+     "palette": "darkform",
+     "row": 1
+    }
+   },
+   "i_weapon_lower": {
+    "Highlight": {
+     "palette": "flame",
+     "row": 9
+    },
+    "OuterGlow": {
+     "palette": "flame",
+     "row": 1
+    },
+    "Lightning": {
+     "palette": "darkform",
+     "row": 1
+    }
+   },
+   "i_wings": {
+    "Temp_GroundGlow3": {
+     "palette": "flame",
+     "row": 9
+    },
+    "Lightning": {
+     "palette": "darkform",
+     "row": 1
+    },
+    "Temp_Trail10": {
+     "palette": "flame",
+     "row": 9
+    },
+    "Temp_Trail9": {
+     "palette": "flame",
+     "row": 9
+    },
+    "Temp_Trail8": {
+     "palette": "darkform",
+     "row": 8
+    },
+    "Temp_Trail7": {
+     "palette": "darkform",
+     "row": 8
+    },
+    "AreaDisc": {
+     "palette": "darkform",
+     "row": 3
+    },
+    "AreaDisc2": {
+     "palette": "darkform",
+     "row": 3
+    }
+   }
+  },
+  "Nature": {
+   "i_weapon": {
+    "Highlight": {
+     "palette": "flame",
+     "row": 1
+    },
+    "OuterGlow": {
+     "palette": "flame",
+     "row": 1
+    },
+    "Sparks_3": {
+     "palette": "flame",
+     "row": 9
+    },
+    "OuterGlow1": {
+     "palette": "flame",
+     "row": 1
+    }
+   },
+   "i_weapon_lower": {
+    "Highlight": {
+     "palette": "flame",
+     "row": 1
+    },
+    "OuterGlow": {
+     "palette": "flame",
+     "row": 1
+    },
+    "Sparks_3": {
+     "palette": "flame",
+     "row": 9
+    },
+    "OuterGlow1": {
+     "palette": "flame",
+     "row": 1
+    }
+   },
+   "i_collar": {
+    "Temp_GroundGlow3": {
+     "palette": "flame",
+     "row": 9
+    }
+   }
+  },
+  "Fire": {
+   "i_weapon": {
+    "FireGlow1": {
+     "palette": "flame",
+     "row": 1
+    },
+    "FireGlow": {
+     "palette": "flame",
+     "row": 1
+    },
+    "Top_sparks": {
+     "palette": "flame",
+     "row": 3
+    }
+   },
+   "i_wings": {
+    "AreaDisc": {
+     "palette": "flame",
+     "row": 6
+    },
+    "AreaDisc2": {
+     "palette": "flame",
+     "row": 6
+    }
+   }
+  },
+  "Mystic": {
+   "i_weapon": {
+    "Highlight1": {
+     "palette": "flame",
+     "row": 1
+    },
+    "OuterGlow1": {
+     "palette": "flame",
+     "row": 9
+    },
+    "Sparks_3": {
+     "palette": "flame",
+     "row": 9
+    },
+    "Sparks_2": {
+     "palette": "flame",
+     "row": 9
+    }
+   },
+   "i_wings_glow": {
+    "Temp_GroundGlow3": {
+     "palette": "flame",
+     "row": 9
+    }
+   }
+  },
+  "Storm": {
+   "i_weapon": {
+    "Core3": {
+     "palette": "storm",
+     "row": 9
+    },
+    "Core1": {
+     "palette": "storm",
+     "row": 9
+    },
+    "Core2": {
+     "palette": "flame",
+     "row": 9
+    }
+   }
+  },
+  "Water": {
+   "i_weapon": {
+    "core_pos": {
+     "palette": "flame",
+     "row": 9
+    },
+    "core_Neg": {
+     "palette": "flame",
+     "row": 9
+    }
+   }
+  },
+  "Ice": {
+   "i_weapon": {
+    "Highlight": {
+     "palette": "flame",
+     "row": 9
+    },
+    "Temp_GroundGlow3": {
+     "palette": "flame",
+     "row": 9
+    }
+   }
+  },
+  "Air": {
+   "i_weapon": {
+    "Core2": {
+     "palette": "flame",
+     "row": 9
+    },
+    "Core3": {
+     "palette": "flame",
+     "row": 9
+    },
+    "Core1": {
+     "palette": "flame",
+     "row": 9
+    },
+    "Core": {
+     "palette": "flame",
+     "row": 9
+    }
+   }
+  }
+ }
+}

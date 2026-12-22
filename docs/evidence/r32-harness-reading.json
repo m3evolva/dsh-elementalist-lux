@@ -1,0 +1,34 @@
+{
+  "kind": "lux-r32-harness-task-lifecycle-reading-smoke",
+  "passed": true,
+  "runtime": "111e01572bc96d48c1a4cdc2127d6db0818982a563adcf4f783bd8dafb8b3b77",
+  "hostCue": "session turn/start → thinking{source:harness-task} → Reading; turn/end completed/aborted/error → complete/interrupted/problem → native stop + Idle1",
+  "outcomes": [
+    {
+      "terminal": "complete",
+      "endWasReading": true,
+      "stopped": true,
+      "clip": "Idle1"
+    },
+    {
+      "terminal": "interrupted",
+      "endWasReading": true,
+      "stopped": true,
+      "clip": "Idle1"
+    },
+    {
+      "terminal": "problem",
+      "endWasReading": true,
+      "stopped": true,
+      "clip": "Idle1"
+    }
+  ],
+  "legacyR29": true,
+  "plainAskStartedReading": false,
+  "strayTerminalStoppedManualReading": false,
+  "native": {
+    "originalBookOverlay": true,
+    "readingFrames": 81,
+    "bookFrames": 81
+  }
+}

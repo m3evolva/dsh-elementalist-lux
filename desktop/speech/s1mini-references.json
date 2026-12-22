@@ -1,0 +1,182 @@
+{
+  "zh_Light": {
+    "form": "Light",
+    "language": "zh-CN",
+    "text": "内心的闪耀才是最强烈的光芒。",
+    "duration": 5.233492,
+    "mediaId": "1827420644",
+    "pairId": "ELX-0065",
+    "tokens": "s1mini-refs/zh_Light.npy"
+  },
+  "en_Light": {
+    "form": "Light",
+    "language": "en-US",
+    "text": "Elements of change, heed my— LIGHTNING! ... oh ahh, I hope no one saw that...",
+    "duration": 5.921723,
+    "mediaId": "376868992",
+    "pairId": "ELX-0038",
+    "tokens": "s1mini-refs/en_Light.npy"
+  },
+  "zh_Water": {
+    "form": "Water",
+    "language": "zh-CN",
+    "text": "最深的井中藏着最甜的水。",
+    "duration": 5.240227,
+    "mediaId": "1297428425",
+    "pairId": "ELX-0182",
+    "tokens": "s1mini-refs/zh_Water.npy"
+  },
+  "en_Water": {
+    "form": "Water",
+    "language": "en-US",
+    "text": "Wipeout!",
+    "duration": 3.825011,
+    "mediaId": "614444132",
+    "pairId": "ELX-0164",
+    "tokens": "s1mini-refs/en_Water.npy"
+  },
+  "zh_Fire": {
+    "form": "Fire",
+    "language": "zh-CN",
+    "text": "火焰的美要从远处看。",
+    "duration": 5.22059,
+    "mediaId": "2127953476",
+    "pairId": "ELX-0228",
+    "tokens": "s1mini-refs/zh_Fire.npy"
+  },
+  "en_Fire": {
+    "form": "Fire",
+    "language": "en-US",
+    "text": "Starting a fire is simple. Extinguishing one, not so much.",
+    "duration": 4.313878,
+    "mediaId": "139715610",
+    "pairId": "ELX-0195",
+    "tokens": "s1mini-refs/en_Fire.npy"
+  },
+  "zh_Air": {
+    "form": "Air",
+    "language": "zh-CN",
+    "text": "我从来没发觉每一次呼吸都如此神奇。",
+    "duration": 4.968345,
+    "mediaId": "809886716",
+    "pairId": "ELX-0264",
+    "tokens": "s1mini-refs/zh_Air.npy"
+  },
+  "en_Air": {
+    "form": "Air",
+    "language": "en-US",
+    "text": "Flighty and unpredictable? I'm just a free spirit.",
+    "duration": 3.925782,
+    "mediaId": "900453749",
+    "pairId": "ELX-0301",
+    "tokens": "s1mini-refs/en_Air.npy"
+  },
+  "zh_Nature": {
+    "form": "Nature",
+    "language": "zh-CN",
+    "text": "万物蜿蜒流转，我也必须面对波折。",
+    "duration": 5.093469,
+    "mediaId": "740146535",
+    "pairId": "ELX-0318",
+    "tokens": "s1mini-refs/zh_Nature.npy"
+  },
+  "en_Nature": {
+    "form": "Nature",
+    "language": "en-US",
+    "text": "Life flourishes all around, and you insist on dying.",
+    "duration": 4.01161,
+    "mediaId": "626375681",
+    "pairId": "ELX-0349",
+    "tokens": "s1mini-refs/en_Nature.npy"
+  },
+  "zh_Ice": {
+    "form": "Ice",
+    "language": "zh-CN",
+    "text": "什么都抵御不了寒冷。",
+    "duration": 5.194739,
+    "mediaId": "608316503",
+    "pairId": "ELX-0441",
+    "tokens": "s1mini-refs/zh_Ice.npy"
+  },
+  "en_Ice": {
+    "form": "Ice",
+    "language": "en-US",
+    "text": "Why does everyone always assume I have turkish delight?",
+    "duration": 4.292245,
+    "mediaId": "1020430286",
+    "pairId": "ELX-0445",
+    "tokens": "s1mini-refs/en_Ice.npy"
+  },
+  "zh_Magma": {
+    "form": "Magma",
+    "language": "zh-CN",
+    "text": "如此美丽，让他们忘了逃跑。",
+    "duration": 5.105782,
+    "mediaId": "1299990528",
+    "pairId": "ELX-0488",
+    "tokens": "s1mini-refs/zh_Magma.npy"
+  },
+  "en_Magma": {
+    "form": "Magma",
+    "language": "en-US",
+    "text": "Did you really just try to attack lava with frozen water?",
+    "duration": 4.116122,
+    "mediaId": "192505543",
+    "pairId": "ELX-0465",
+    "tokens": "s1mini-refs/en_Magma.npy"
+  },
+  "zh_Mystic": {
+    "form": "Mystic",
+    "language": "zh-CN",
+    "text": "某些人的美梦，其他人的噩梦。",
+    "duration": 5.233492,
+    "mediaId": "1072458704",
+    "pairId": "ELX-0571",
+    "tokens": "s1mini-refs/zh_Mystic.npy"
+  },
+  "en_Mystic": {
+    "form": "Mystic",
+    "language": "en-US",
+    "text": "So many secrets, all the time in the world!",
+    "duration": 3.836553,
+    "mediaId": "311744934",
+    "pairId": "ELX-0554",
+    "tokens": "s1mini-refs/en_Mystic.npy"
+  },
+  "zh_Dark": {
+    "form": "Dark",
+    "language": "zh-CN",
+    "text": "我开始喜欢上黑暗了。",
+    "duration": 5.168345,
+    "mediaId": "934297582",
+    "pairId": "ELX-0691",
+    "tokens": "s1mini-refs/zh_Dark.npy"
+  },
+  "en_Dark": {
+    "form": "Dark",
+    "language": "en-US",
+    "text": "How much more dark could it be? None. None more dark.",
+    "duration": 4.80805,
+    "mediaId": "766414220",
+    "pairId": "ELX-0659",
+    "tokens": "s1mini-refs/en_Dark.npy"
+  },
+  "zh_Storm": {
+    "form": "Storm",
+    "language": "zh-CN",
+    "text": "要是我看见你了，可别被劈到哦。",
+    "duration": 5.251837,
+    "mediaId": "239497291",
+    "pairId": "ELX-0698",
+    "tokens": "s1mini-refs/zh_Storm.npy"
+  },
+  "en_Storm": {
+    "form": "Storm",
+    "language": "en-US",
+    "text": "Metal armor, weapons, skin. What did you expect?",
+    "duration": 4.020113,
+    "mediaId": "947498623",
+    "pairId": "ELX-0739",
+    "tokens": "s1mini-refs/en_Storm.npy"
+  }
+}

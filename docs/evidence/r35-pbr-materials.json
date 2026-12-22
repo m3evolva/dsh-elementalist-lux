@@ -1,0 +1,234 @@
+{
+  "kind": "elementalist-lux-r35-pbr-material-bake",
+  "schema": 1,
+  "preservedGeometry": "No mesh/skeleton/animation/model-pack files are written. Only new auxiliary albedo/PBR RGBA files are added.",
+  "sourceResolution": "original per-form character atlas",
+  "targetResolution": [
+    1024,
+    1024
+  ],
+  "normalBake": "multi-scale luminance detail gradients of Lanczos-upscaled original painted atlas, strength4.2; tangent x=+U, y=+V, z reconstructed from RG stored XY",
+  "pbrPack": "RGBA8 UNORM: R,G tangent normal XY [0,1], B roughness, A metallic",
+  "forms": {
+    "Light": {
+      "sourceAtlas": "native/assets/runtime/lux-light-texture.rgba",
+      "sourceSha256": "f276f2e546b61b910b9f848b968026786f70916e874392b369414b4a68d03d18",
+      "albedoFile": "native/assets/runtime/lux-light-albedo.rgba",
+      "albedoBytes": 4194304,
+      "albedoSha256": "013e579ec0abe86baa8e57ce65f0b22540463876fbe18703e918a3c6836d3353",
+      "pbrFile": "native/assets/runtime/lux-light-pbr.rgba",
+      "pbrBytes": 4194304,
+      "pbrSha256": "6592fbad666337eafecf6ab9fecbd555ce5910969e9dde52f3102c2957a33fff",
+      "normalStdXY": [
+        0.09769,
+        0.094
+      ],
+      "normalMinZ": 0.4624,
+      "roughnessRange": [
+        0.183,
+        0.82
+      ],
+      "roughnessMean": 0.5479,
+      "metallicFraction": 0.2572,
+      "enhancementRms": 0.00567
+    },
+    "Water": {
+      "sourceAtlas": "native/assets/runtime/lux-water-texture.rgba",
+      "sourceSha256": "0dd7b5f057d02c6b2222beb048a225d8762254408d28d6d9a75f00f690483446",
+      "albedoFile": "native/assets/runtime/lux-water-albedo.rgba",
+      "albedoBytes": 4194304,
+      "albedoSha256": "c37b9aab397d3c310adb7afe1bbccabc72728326a60595aab3ec3147ed4fda6e",
+      "pbrFile": "native/assets/runtime/lux-water-pbr.rgba",
+      "pbrBytes": 4194304,
+      "pbrSha256": "b2ca1fd63f4e6939f34cdaabe4756c5f3b21db6ec9520e0cc77d0e099f99e646",
+      "normalStdXY": [
+        0.09432,
+        0.09608
+      ],
+      "normalMinZ": 0.3752,
+      "roughnessRange": [
+        0.209,
+        0.706
+      ],
+      "roughnessMean": 0.5436,
+      "metallicFraction": 0.0486,
+      "enhancementRms": 0.00608
+    },
+    "Fire": {
+      "sourceAtlas": "native/assets/runtime/lux-fire-texture.rgba",
+      "sourceSha256": "beabaeb83ec243a06b9e56df5ca550571edaef1ba8d453c60c752e9291853126",
+      "albedoFile": "native/assets/runtime/lux-fire-albedo.rgba",
+      "albedoBytes": 4194304,
+      "albedoSha256": "fe310036a7f5c252b4b8094d8d9f7690fa6e4901cd7e4e79d0017954d44a88c1",
+      "pbrFile": "native/assets/runtime/lux-fire-pbr.rgba",
+      "pbrBytes": 4194304,
+      "pbrSha256": "ec2bfea7d859a26a1802491502ff66f9da44a1243961a017857bc1c286c1d4b1",
+      "normalStdXY": [
+        0.10111,
+        0.11577
+      ],
+      "normalMinZ": 0.3491,
+      "roughnessRange": [
+        0.186,
+        0.709
+      ],
+      "roughnessMean": 0.5898,
+      "metallicFraction": 0.1964,
+      "enhancementRms": 0.00721
+    },
+    "Air": {
+      "sourceAtlas": "native/assets/runtime/lux-air-texture.rgba",
+      "sourceSha256": "6223bff2f640f03d9ac9f8b1a53629ec5cd9d32c9cff713c36c8610a9a6d6038",
+      "albedoFile": "native/assets/runtime/lux-air-albedo.rgba",
+      "albedoBytes": 4194304,
+      "albedoSha256": "458da9ab3734193cc262c31c423ce567d6b2fcf77982e061c4862cd6600d50ae",
+      "pbrFile": "native/assets/runtime/lux-air-pbr.rgba",
+      "pbrBytes": 4194304,
+      "pbrSha256": "3385a9e18165152c2de130e0fcfb01c43c77641214383459ca52edf03667bda8",
+      "normalStdXY": [
+        0.13045,
+        0.11502
+      ],
+      "normalMinZ": 0.3258,
+      "roughnessRange": [
+        0.185,
+        0.706
+      ],
+      "roughnessMean": 0.5137,
+      "metallicFraction": 0.2458,
+      "enhancementRms": 0.00668
+    },
+    "Nature": {
+      "sourceAtlas": "native/assets/runtime/lux-nature-texture.rgba",
+      "sourceSha256": "586a689063abb5543c6ea5180a5d26795e0e1d7bf6732e4c9f76f6f0866a4fd1",
+      "albedoFile": "native/assets/runtime/lux-nature-albedo.rgba",
+      "albedoBytes": 4194304,
+      "albedoSha256": "6c3f9deac3a20008f8bb2a939a771d435a170a5e99d7798de2f2c9e043bec691",
+      "pbrFile": "native/assets/runtime/lux-nature-pbr.rgba",
+      "pbrBytes": 4194304,
+      "pbrSha256": "d7cc9547c2f97923d4e1045c3a1d134e863932a96dc91f1390d3b87d334e1bb0",
+      "normalStdXY": [
+        0.14144,
+        0.1286
+      ],
+      "normalMinZ": 0.348,
+      "roughnessRange": [
+        0.195,
+        0.708
+      ],
+      "roughnessMean": 0.6166,
+      "metallicFraction": 0.0311,
+      "enhancementRms": 0.00769
+    },
+    "Ice": {
+      "sourceAtlas": "native/assets/runtime/lux-ice-texture.rgba",
+      "sourceSha256": "eb99b85f5aabd945c6e3bbbf022a83f755746c7f804bd0c51bed2694500081aa",
+      "albedoFile": "native/assets/runtime/lux-ice-albedo.rgba",
+      "albedoBytes": 4194304,
+      "albedoSha256": "77cc8d0deb516f0001b16e9686e13941786a53cecbd3b8c5378566a6f191637e",
+      "pbrFile": "native/assets/runtime/lux-ice-pbr.rgba",
+      "pbrBytes": 4194304,
+      "pbrSha256": "de5e8cd09cc91351d207d8c0b8fa72921933884f910f9a3495d96bddd50625e0",
+      "normalStdXY": [
+        0.13219,
+        0.13934
+      ],
+      "normalMinZ": 0.3577,
+      "roughnessRange": [
+        0.202,
+        0.709
+      ],
+      "roughnessMean": 0.4827,
+      "metallicFraction": 0.0492,
+      "enhancementRms": 0.00819
+    },
+    "Magma": {
+      "sourceAtlas": "native/assets/runtime/lux-magma-texture.rgba",
+      "sourceSha256": "007915fc83abe58b8dab9ea0db2f7290bf2b84298e0b79b0a2acda877ffbe384",
+      "albedoFile": "native/assets/runtime/lux-magma-albedo.rgba",
+      "albedoBytes": 4194304,
+      "albedoSha256": "b8207f28389311258b6941b9dc352a066e19df4b733f91d63844118081148b06",
+      "pbrFile": "native/assets/runtime/lux-magma-pbr.rgba",
+      "pbrBytes": 4194304,
+      "pbrSha256": "8044482151b0a2febefff3db1a5abc5ed65ec6e8836eababe97b5e5d9b0e5fe0",
+      "normalStdXY": [
+        0.09015,
+        0.0828
+      ],
+      "normalMinZ": 0.3749,
+      "roughnessRange": [
+        0.187,
+        0.71
+      ],
+      "roughnessMean": 0.6559,
+      "metallicFraction": 0.0385,
+      "enhancementRms": 0.0058
+    },
+    "Mystic": {
+      "sourceAtlas": "native/assets/runtime/lux-mystic-texture.rgba",
+      "sourceSha256": "28a9bc5432a3b838e8ab85d31bb3ef7b7fc15bd9897c43dcaebf297b4528ec7e",
+      "albedoFile": "native/assets/runtime/lux-mystic-albedo.rgba",
+      "albedoBytes": 4194304,
+      "albedoSha256": "e1dd6a44dad8020d8e098ac86d2e5bc7b26080930d34173d509fb1d9714e458d",
+      "pbrFile": "native/assets/runtime/lux-mystic-pbr.rgba",
+      "pbrBytes": 4194304,
+      "pbrSha256": "47f7eb29fb879c214b58c505baacb179a5e8655fc82a16fe12cb97d7a2c77130",
+      "normalStdXY": [
+        0.12292,
+        0.10194
+      ],
+      "normalMinZ": 0.3521,
+      "roughnessRange": [
+        0.303,
+        0.706
+      ],
+      "roughnessMean": 0.5311,
+      "metallicFraction": 0.0002,
+      "enhancementRms": 0.00782
+    },
+    "Dark": {
+      "sourceAtlas": "native/assets/runtime/lux-dark-texture.rgba",
+      "sourceSha256": "22b0dfd316f48bd99ea2e074582e73b5294ea518b109d581c098b4bb0fcc8614",
+      "albedoFile": "native/assets/runtime/lux-dark-albedo.rgba",
+      "albedoBytes": 4194304,
+      "albedoSha256": "1d6bea2623d6e7785c9c8502012ce7f56d7f78a8c80f902ba1c06cebb42c4121",
+      "pbrFile": "native/assets/runtime/lux-dark-pbr.rgba",
+      "pbrBytes": 4194304,
+      "pbrSha256": "733f5cfedaf0b2caf4063002ede91cd2c88c00eefe0ece06f93eebd5d281027a",
+      "normalStdXY": [
+        0.10468,
+        0.11782
+      ],
+      "normalMinZ": 0.334,
+      "roughnessRange": [
+        0.306,
+        0.705
+      ],
+      "roughnessMean": 0.6051,
+      "metallicFraction": 0.0,
+      "enhancementRms": 0.00665
+    },
+    "Storm": {
+      "sourceAtlas": "native/assets/runtime/lux-storm-texture.rgba",
+      "sourceSha256": "9ac1de9757753b5df93d3671745261b5cfcaf7d322149895b7599e6455ef71fb",
+      "albedoFile": "native/assets/runtime/lux-storm-albedo.rgba",
+      "albedoBytes": 4194304,
+      "albedoSha256": "82beabf7e374b4306aabdf94064146fb6bd6b63f6ebf2570af2747971434f12d",
+      "pbrFile": "native/assets/runtime/lux-storm-pbr.rgba",
+      "pbrBytes": 4194304,
+      "pbrSha256": "b56990b007e77a27e98513830a8b0415874a4fdc9111aef895f3cab004203584",
+      "normalStdXY": [
+        0.13657,
+        0.12811
+      ],
+      "normalMinZ": 0.3305,
+      "roughnessRange": [
+        0.184,
+        0.709
+      ],
+      "roughnessMean": 0.4859,
+      "metallicFraction": 0.4135,
+      "enhancementRms": 0.0075
+    }
+  }
+}

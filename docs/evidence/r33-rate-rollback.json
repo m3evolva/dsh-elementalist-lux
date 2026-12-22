@@ -1,0 +1,272 @@
+{
+  "kind": "elementalist-lux-r33-speech-rate-and-whole-sentence",
+  "createdAt": "2026-12-23T00:13:40",
+  "problem": "R31 produced audibly slower/drawn-out delivery than R30; text bubble revealed Han characters individually giving one-character-at-a-time reading impression.",
+  "rootCause": {
+    "rate": "R31 selected candidates by total generated/original-file duration, including trailing silence. R31 changed profiles lowered temperature/rep penalty and chose heavier checkpoints. Heldout active-speech-span measurement (RMS above -32dB relative peak) shows mean generated/original active ratio R30 0.942 (about6% faster than original) → R31 1.039 (about4% slower than original), a ~10.3% perceived slowdown. Changed forms Water .943→1.129, Fire1.017→1.440, Nature.998→1.110, Storm.813→1.109; Fire especially produced drawn-out/vowel-heavy four-second outputs.",
+    "display": "Audio pipeline was already one whole-sentence model call and one continuous SoundPlayer buffer with no joins/gaps. However main speechSchedule allocated per-Han-character reveal over recording time and updateDisplay emitted up to dozens of speech-state/bubble changes; overlay re-rendered each new character. That made whole audio look/hear like segmented one-character reading."
+  },
+  "fix": {
+    "voice": "Rollback all ten production weights to R30 conservative faster/natural baseline. Restored exports/manifest.json byte-for-byte from manifest-r30-conservative.json, all ten model hashes verified; removed R31 per-form slower sampling overrides (all forms temperature.8/topP.8/repetitionPenalty1.1). R31 selective results retained as historical research only, not deployed.",
+    "display": "main.speak now reveals the complete displayText at the same actual SoundPlayer PlaySync start boundary as native action; no per-character progressTimer, exactly one speaking state per utterance. revealTiming whole-sentence-immediate-at-audio-onstart. Audio remains one untouched continuous WAV single-buffer synthesisCalls1, boundaryJoins0."
+  },
+  "evidence": {
+    "productionWorkerAllTen": {
+      "kind": "lux-r33-whole-sentence-voice-production-smoke",
+      "passed": true,
+      "engine": "s1mini",
+      "modelsRoot": "D:\\Elementalist-Lux-DSH-voice-training\\exports",
+      "voiceSelection": "R30 conservative fast/natural production baseline; R31 overslowed weights/profiles rolled back",
+      "cases": [
+        {
+          "key": "zh_Light",
+          "form": "Light",
+          "text": "道路已经显现，我要选定自己的命运了。",
+          "seed": 20264724,
+          "file": "native/evidence/production/voice-r33-production/zh_Light.wav",
+          "bytes": 348204,
+          "sha256": "a5de3d24ecc5472822a120629b61f33d3fe3a77e85592981a93dce7e4c40e5b7",
+          "duration": 3.947,
+          "sampleRate": 44100,
+          "ms": 14098,
+          "sampling": {
+            "temperature": 0.8,
+            "topP": 0.8,
+            "repetitionPenalty": 1.1
+          }
+        },
+        {
+          "key": "zh_Water",
+          "form": "Water",
+          "text": "水流会记住每一次选择。",
+          "seed": 20277834,
+          "file": "native/evidence/production/voice-r33-production/zh_Water.wav",
+          "bytes": 221228,
+          "sha256": "2745747ac2bfced16e2ce726618346e78875430668fc3c859755e060cdd72f7c",
+          "duration": 2.508,
+          "sampleRate": 44100,
+          "ms": 9844,
+          "sampling": {
+            "temperature": 0.8,
+            "topP": 0.8,
+            "repetitionPenalty": 1.1
+          }
+        },
+        {
+          "key": "zh_Fire",
+          "form": "Fire",
+          "text": "火焰会替我回答。",
+          "seed": 20263731,
+          "file": "native/evidence/production/voice-r33-production/zh_Fire.wav",
+          "bytes": 225324,
+          "sha256": "32eb3f139f76d679a2554d9220f5ae77ba74428df992bef97d8ae0b2211b65d0",
+          "duration": 2.554,
+          "sampleRate": 44100,
+          "ms": 9945,
+          "sampling": {
+            "temperature": 0.8,
+            "topP": 0.8,
+            "repetitionPenalty": 1.1
+          }
+        },
+        {
+          "key": "zh_Air",
+          "form": "Air",
+          "text": "风起时，请跟我一起呼吸。",
+          "seed": 20354883,
+          "file": "native/evidence/production/voice-r33-production/zh_Air.wav",
+          "bytes": 249900,
+          "sha256": "8d4fd761928b769500c6d532a72f156c31e89a9d0b954c18a57ed9b4af3e1f8b",
+          "duration": 2.833,
+          "sampleRate": 44100,
+          "ms": 9576,
+          "sampling": {
+            "temperature": 0.8,
+            "topP": 0.8,
+            "repetitionPenalty": 1.1
+          }
+        },
+        {
+          "key": "zh_Nature",
+          "form": "Nature",
+          "text": "每一片新叶都藏着答案。",
+          "seed": 20332057,
+          "file": "native/evidence/production/voice-r33-production/zh_Nature.wav",
+          "bytes": 221228,
+          "sha256": "37689b851817fb243049d7329184901e555e44d0c30feebd2a77f014f15bea5a",
+          "duration": 2.508,
+          "sampleRate": 44100,
+          "ms": 9193,
+          "sampling": {
+            "temperature": 0.8,
+            "topP": 0.8,
+            "repetitionPenalty": 1.1
+          }
+        },
+        {
+          "key": "zh_Ice",
+          "form": "Ice",
+          "text": "凛冬将至，保持清醒。",
+          "seed": 20323278,
+          "file": "native/evidence/production/voice-r33-production/zh_Ice.wav",
+          "bytes": 204844,
+          "sha256": "8991226acd3f522ebbdc2ad83c91da342d8ae5e55d610092153d515fbc384cf6",
+          "duration": 2.322,
+          "sampleRate": 44100,
+          "ms": 9640,
+          "sampling": {
+            "temperature": 0.8,
+            "topP": 0.8,
+            "repetitionPenalty": 1.1
+          }
+        },
+        {
+          "key": "zh_Magma",
+          "form": "Magma",
+          "text": "让炽热的光照亮前路。",
+          "seed": 20273290,
+          "file": "native/evidence/production/voice-r33-production/zh_Magma.wav",
+          "bytes": 200748,
+          "sha256": "a4b3c344b83329de8764b55eb25e9328fb54ab2d001cb4ff8fb49417df9b396a",
+          "duration": 2.276,
+          "sampleRate": 44100,
+          "ms": 9800,
+          "sampling": {
+            "temperature": 0.8,
+            "topP": 0.8,
+            "repetitionPenalty": 1.1
+          }
+        },
+        {
+          "key": "zh_Mystic",
+          "form": "Mystic",
+          "text": "秘密藏在星光之后。",
+          "seed": 20355202,
+          "file": "native/evidence/production/voice-r33-production/zh_Mystic.wav",
+          "bytes": 221228,
+          "sha256": "fa8c851810bfbb11a316ec0276cf80ec97796af9688e2f9972182bc97b293cc7",
+          "duration": 2.508,
+          "sampleRate": 44100,
+          "ms": 9422,
+          "sampling": {
+            "temperature": 0.8,
+            "topP": 0.8,
+            "repetitionPenalty": 1.1
+          }
+        },
+        {
+          "key": "zh_Dark",
+          "form": "Dark",
+          "text": "黑暗正在聆听。",
+          "seed": 20287796,
+          "file": "native/evidence/production/voice-r33-production/zh_Dark.wav",
+          "bytes": 176172,
+          "sha256": "be15c95f009746bf9a4c226f1767906c63a5a57cf5115089d28ecfd27d5bbbaa",
+          "duration": 1.997,
+          "sampleRate": 44100,
+          "ms": 8548,
+          "sampling": {
+            "temperature": 0.8,
+            "topP": 0.8,
+            "repetitionPenalty": 1.1
+          }
+        },
+        {
+          "key": "zh_Storm",
+          "form": "Storm",
+          "text": "听，风暴已经醒来。",
+          "seed": 20294996,
+          "file": "native/evidence/production/voice-r33-production/zh_Storm.wav",
+          "bytes": 217132,
+          "sha256": "0767f222505788dcf9e0153e00d13bffbd7e4ca14dbbacecc62a790ea2aecc9a",
+          "duration": 2.461,
+          "sampleRate": 44100,
+          "ms": 9227,
+          "sampling": {
+            "temperature": 0.8,
+            "topP": 0.8,
+            "repetitionPenalty": 1.1
+          }
+        }
+      ]
+    },
+    "bubbleE2E": {
+      "kind": "lux-bubble-composer-silent-prep-abuse-policy-smoke",
+      "passed": true,
+      "runtime": "111e01572bc96d48c1a4cdc2127d6db0818982a563adcf4f783bd8dafb8b3b77",
+      "input": {
+        "danceActionAudioBoundaryDeltaMs": 0,
+        "nativeFirstFrameVsSpeechStartMs": 30,
+        "insideBubble": true,
+        "tag": "FORM",
+        "submitType": "submit",
+        "typedLocalCommand": "跳舞",
+        "localCommandDispatched": "Dance",
+        "placeholder": "对拉克丝说点什么…"
+      },
+      "speechGate": {
+        "firstPreparationHidden": true,
+        "preparedReadyStillHidden": true,
+        "firstSpeakingBubbleVisible": true,
+        "duringPreparationMessagesHaveNoPreparingNote": true,
+        "bubbleText": "我提醒过你。现在，看着我。",
+        "reply": "我提醒过你。现在，看着我。",
+        "aggressive": true
+      },
+      "abuse": {
+        "input": "你好骚啊，给我开个黄腔听听",
+        "categories": [
+          "sexual",
+          "harassment"
+        ],
+        "severity": 3,
+        "llmCalled": false,
+        "personaRequestCount": 0,
+        "uiAction": "angryR",
+        "nativeSpell4FramesObserved": 30,
+        "allNativeFramesFacingFront": true,
+        "runtimeCastAngry": true,
+        "actionAudioBoundaryDeltaMs": 0,
+        "nativeFirstFrameVsSpeechStartMs": 22,
+        "nativeFramesSampled": 30
+      },
+      "policyProof": "native/evidence/production/bubble-chat/policy-matrix.json",
+      "rawTrace": "native-frame-trace.csv"
+    },
+    "productionBridgeSmoke": {
+      "passed": true,
+      "elapsedMs": 32197,
+      "file": "native/evidence/production/production-bridge.json"
+    }
+  },
+  "ratesActiveRatioRmsThresholdDb": {
+    "definition": "active speech span first-last 10ms frame above peak-32dB in generated vs original heldout recording; 1.0 equal pace, above1 slower",
+    "R30": {
+      "Light": 1.004,
+      "Water": 0.943,
+      "Fire": 1.017,
+      "Air": 0.953,
+      "Nature": 0.998,
+      "Ice": 0.707,
+      "Magma": 0.895,
+      "Mystic": 1.209,
+      "Dark": 0.882,
+      "Storm": 0.813,
+      "mean": 0.9421
+    },
+    "R31": {
+      "Light": 1.004,
+      "Water": 1.129,
+      "Fire": 1.44,
+      "Air": 0.953,
+      "Nature": 1.11,
+      "Ice": 0.707,
+      "Magma": 0.895,
+      "Mystic": 1.209,
+      "Dark": 0.835,
+      "Storm": 1.109,
+      "mean": 1.0391
+    }
+  },
+  "limitations": "Rates are objective RMS-span proxies not MOS. R30 remains slower than original on some forms (notably Mystic) and faster on others; rollback removes R31 regression but is not perfect per-form tempo cloning. No R31 identity gain deployed because speed/segmentation complaint prioritized."
+}
