@@ -1,8 +1,8 @@
 # Elementalist Lux 1.2.2 · 可交互桌面伴侣 · 生产与修复交接
 
-状态：**已安装到 DeepSeek Harness `desktop` profile 并运行**（2026-12-22，Asia/Shanghai）。  
+状态：**已安装到 DeepSeek Harness `desktop` profile 并运行**（R46 于 2026-12-26 01:00 本地更新重载（首装 00:56），Asia/Shanghai）。  
 生产版本：`dsh-elementalist-lux@1.2.2`。  
-当前原生运行时：`native/build/lux-native-runtime.exe`，SHA-256 `fa1ad945d7ba255b9a3d86d360e54e7147e881ff6f49de5faa2418c430658034`（1,128,960 bytes）。这是 **Codex optics 修复基础上完成固定舞台/放大窗口、Angry R 跃起正弦镜头、FXAA抗锯齿、Dance双幻影、自由移动/任意朝向及完整衔接、形态变身原始VFX、原版左右转衔接、整句预合成连续播报及按客户端修正的形态变身动画/VFX、Light回变collar稳定与角色贴身点击穿透UI的最终构建**，已用 `plugin_manager` 重载实机运行。冻结 debug 备份内仍是旧 `4aa57ef0…`，未修改。
+当前原生运行时：`native/build/lux-native-runtime.exe`，SHA-256 `bbd615ceb3b5fed36b731974c3fedcd2b8caa724ac45e2212eca43fabf950207`（1,196,544 bytes，R46，2026-12-26）。R46 接通 Skin7 粒子与 SubmeshVisibility 的完整窗口实例状态机，并加入十形态原版元素徽记与圆形头像 UI；R45 原版图音效、R44/R39/R36 既有行为保留。**本包仍是本地安装的审计候选，不是完整泛型图执行器，也未发布 GitHub Release。**
 
 ## 已安装与重载
 
@@ -10,6 +10,135 @@
 - 通过 `plugin_manager` `remove_bundle` → `install_bundle` 从旧1.2.0换到1.2.2；之后每次修复采用 `set_plugin(enabled true)` 重载，返回 `application: applied`。
 - 实机最终运行：Electron 主进程 → 原生 D3D12 窗口（标题 `Elementalist Lux - Light - D3D12 / DXR`，响应正常）＋独立透明交互 overlay（标题 `Elementalist Lux · Interactive overlay`）＋本地 S1-mini worker。活动 Vox worker = 0。
 - 现场证据：[installed-profile.json](native/evidence/production/installed-profile.json)。overlay 位于 native 之上（Win32 topmost z-order），两窗口位置重合；真实拖动后 native HWND 矩形随 overlay 同步改变。
+
+## R46：P0 粒子/可见性事件实例状态机 + 原版元素图标/头像（已本地安装，未发布）
+
+- **一手字段边界**：复查全部 76 条 ParticleEventData 的原始 key，只有 mName/mEffectKey/mStartFrame/mEndFrame/mIsLoop/mIsKillEvent/mIsDetachable/mParticleEventDataPairList。`mAdditionalKillConfig`、`mScalePlaySpeedWithAnimation`、`scale`、`SkipIfPastEndFrame`、`mFireIfAnimationEndsEarly`、mTargetBoneName 均未出现（走默认）。18 条 SubmeshVisibility 只有 hide list；本皮肤没有 delayed-kill、速度缩放粒子或 show-list 数据，不虚构字段。
+- **原生事件实例状态机（`lux_animation.*` / `lux_engine.*` / `lux_main.cpp`）**：AnimationPlayer 在真实播放边界发出 Start / EndFrame / LoopBoundary / ClipStop 信号；当前 clip 与正在淡出的 previous clip 都推进并投递事件（`previousTrack`/previousGeneration/previousLoopPass）。NativeEngine 为每次触发分配独立 serial、generation、bornWall；从原版 emitter 的 delay/life/until 估算自然寿命。mIsLoop=false 只首轮触发且效果跨 wrap 继续；mIsLoop=true 在 wrap 先停旧实例、下一 pass 到原 frame 重发；mEndFrame 到时立即停（含 start=end 同时开始/结束）；kill=true 在自然结束/替换/淡出结束停；kill=false 保留到自身寿命结束。效果 age 用墙钟/效果时钟，不随 clip wrap 归零；mScale=false 默认就是正常速度。窗口路径 `rd.eventInstances=true`；旧 stateless `[start,end)` 仅保留给离线 capture/seek 的单帧复现。
+- **修复的直接结果**：Light Dance_Loop 的 dance_avatar 在 7.0s 后仍是同一个实例（跨过一次 6.2667s wrap，age继续增长），只在停止 Dance_Loop 时以 kill=true 清除，不再每轮重生；Dance_Intro dance_burst 在淡出旧 clip 的 2.5s 触发，2.65s 仍存活，按 kill=false 自然结束；Light Q q_cas 早停后存活到约0.75s自然结束；Ice R r_avatar2 在 3.3s clip 已结束后仍渲染，直到约6.1s自然结束；Taunt 的 default-true mIsLoop 在7.8s wrap 停止旧实例并在第二 pass 重发新 serial；Water Recall_Exit_Water/b2ca4525 的 start=end=0 在同一个 update 依次 Start→End（bornWall=endedWall=0，reason=endFrame），不再被区间测试跳过。原版仅两条 detachable hideflash 锚点在出生帧冻结并随段延续。
+- **可见性持久化**：Light Death 的两条 hide 事件在 2.5s 后把原始 mask=12（2 个 primitive bits）写入持久 `eventVisibilityMask`；结束/回 Idle/后续循环均不回滚，只有换/重载模型时随模型一起复位。R46 产品路径使用该持久 mask，覆盖旧“仅活跃时隐藏、换 clip 自动恢复”的近似，也修正了预览/边界用的隐藏统计。
+- **原版十形态 UI 资产**：新增 `art/forms/` 共 20 PNG + `manifest.json`（217,654 bytes）。10 个 `avatar-*.png` 是官方 `assets/characters/lux/hud/lux_circle_7_{form}.png`（源自 .tex，128×128 RGBA，原字节）；10 个 `element-*.png` 从官方 `assets/ux/champions/lux/elementalluxui_atlas.png` 顶行十格无损裁出（32×33 RGBA，x=33*i），顺序已按 Light, Storm, Ice, Dark, Magma, Fire, Air, Mystic, Nature, Water 映射到十形态名称；不是用头像裁出的替代图。来源 URL、纹理路径、crop、bytes、SHA-256 在 manifest。
+- **UI 接入**：右键面板左上角只显示当前形态的官方圆形头像（46px，无叠加元素徽记；用户后续小改动明确取消叠层）；原版元素徽记只保留在 Forms 标签的十个按钮（25px，替代纯色圆点）。切换形态后左侧头像与 Forms 高亮同步更新（真实切到 Water 的截图为证）；实测 header 只有1个 img、无 #formEmblem/.form-emblem。未改变其他菜单/聊天/音效入口。证据 `native/evidence/production/r46-form-icons/report.json` 与 `forms-light.png`、`forms-water.png`。
+- **回归证据**：已安装 R46 上 `--selftest-event-instances --out-dir native/evidence/production/r46-event-instances` 9/9：dance avatar同实例跨loop、Dance_Loop clip-stop kill、Q kill=false尾段、Ice R尾段跨clip自然结束、可见性持久/换形态复位、淡出旧clip投递事件、mIsLoop真重发、零时长Start+End同update、已循环过的previous clip在fade中仍保持mIsLoop=false首轮only。候选 `--selftest-all` 既有全量自测全部通过（15个 passed:true，无 false）；R39真实窗口smoke在R46候选通过。已安装窗口 audio smoke 复跑通过：121解码/7播放/2停止；R46 metrics 显示 peakEventAlive=2、eventActiveFrames=432、peakEventRendered=2，Dance期间 danceGhostFrames=388、maxDanceGhostDraws=16；R46证据另存 `native/evidence/production/r46-regression/graph-sfx/`，R45历史证据仍保留原hash f3f0。
+- **仍未覆盖（不属于本次 P0 实例状态机）**：产品目标形态转场仍播 destination-rig 入场 clip，并不插入原版 Transform_Start_* 粒子轨；泛型 Selector/Sequencer/Parametric 解释器、Run_Variation正常步态、原版 TURN 精度、Idle_In 产品例外、viewer全clip及 R36有意近似仍未变。旧 capture 单帧管线为复现性保留stateless路径；真实窗口与桌面行为走R46 stateful路径。严格完整客户端机制全等仍不宣称。
+## R45：原版 Skin7 图音效端到端（已本地安装，未发布 GitHub Release）
+
+- **范围与预算**：原版图每形态 69 条 SoundEventData（42 个唯一 `mSoundName`；`mIsLoop`/`mIsKillEvent` 省略时默认 true）。修复 `extract-client-relationships.mjs` 把省略值导出为 false 的问题并重新生成 `native/assets/runtime/lux-actions.bin`（SHA-256 `0fd31eaf29c037ba9d17e220e5484c1bdf43af3a9cbb9aa5c29ff0780f38204a`；仍 790 track / 1630 event / 37 mount）。运行时按正确 flags 处理每轮重触发、首轮 only 与 clip 停止 kill。
+- **Wwise/SFX 一手机制**：KR、CN 的 `Lux_Skin07_SFX_events.bnk` / `Lux_Skin07_SFX_audio.bnk` 全字节一致（events `5c07d0ef…`、audio `cf0b6eea…`；314 个内嵌 WEM）。图里的 `Play_sfx_Lux_*` 是脚本别名，真实 Wwise 事件名是 `Play_sfx_LuxSkin07_*`；32/33 个 SFX 名匹配到 CAkEvent，含 Gear_0..9 切换变体，映射回十形态。`Play_sfx_LuxSkin07_Recall_leadout` 在原始 SFX bank 里没有 CAkEvent，保留为未解析，不伪造音频。9 个 `Play_vo_LuxSkin07_*_Unique2DTransform` 来自本机 zh_CN 原始本地化 bank，共 53 个原始 take。
+- **随包资产**：`native/assets/sfx/` 共 123 文件 4,053,681 bytes（121 Opus：68 个 SFX 变体 + 53 个中文形态原声 take；另 `manifest.json`、`lookup.json`）。121 个原始音频压缩合计 3,912,465 bytes，48 kHz 单声道 Opus。`manifest.json` 记录源 bank/WEM/事件/形态/时长/SHA-256；`lookup.json` 以 form + ActionTrack hash + 动画事件 key 唯一解析，另含 9 形态的原始 Transform UI + buffactivate + 形态语音组。
+- **原生播放时钟（`lux_animation.*` / `lux_main.cpp`）**：SoundEventData 以 serial+generation 管理。mIsLoop=true 的 cue 在每次 clip wrap 停止旧节点并在原 startFrame 重新触发；mIsLoop=false 仅首轮。clip 自然结束、立即替换或淡出完成时，mIsKillEvent=true 的旧节点被停止；kill=false 保留至自然播完。原生只向 stdout 发短的 `lux-native-sfx` play/stop 消息，不传输 PCM。目标形态 transform 使用本应用的 destination-rig 入场 clip，主进程显式播放该目标形态对应的原始 UI、buffactivate 与原声 take。
+- **桌面端（`desktop/main.cjs` / `overlay*.js|cjs`）**：白名单 IPC 读取本地包；overlay 用 WebAudio 预解码全部 121 文件并混音，主音量 0.72，支持并发短音效与精确 stop。`desk` 增加 `原版图音效 · 开/关`（默认开，`graph-sfx-setting.json` 持久化）；关闭会立即停掉当前节点并抑制新播放。`LUX_NO_GRAPH_SFX=1` 可硬关；既有测试用 `LUX_UI_TEST_HIDDEN=1` 默认静音，专门音频测试才加 `LUX_GRAPH_SFX_TEST=1`。Electron 设 `autoplay-policy=no-user-gesture-required`，不把原版音效接入音乐自动舞动的 SMTC 判定。
+- **验证**：同 hash 候选 `--selftest-all` 14 组通过；R39 真实窗口 smoke 在 R45 候选通过。新增 `native/test/graph-sfx-smoke.cjs` 真实 Electron 主进程+native R45+真实 overlay WebAudio：预解码 121/121、错误0；Laugh 原版 cue 自然结束；Dance Intro→Loop 首轮及下一轮 wrap 两个不同 serial，旧 loop serial 在边界被 stop；回 Idle 停止活动节点；开关关→静音并抑制→开恢复；Water transform 收到 UI/buffactivate/VO 三 cue。结果：121 decoded、7 played、2 stopped、AudioContext running，证据 `native/evidence/production/r45-graph-sfx/report.json`（runtime hash `f3f0eb27…`）。安装：候选先测，再 disable→copy→write-runtime-build-info.ps1→enable；00:15:49 进程确认新 exe。
+- **R45 当时边界（P0 粒子/可见性已由 R46 完成）：** 当时仅 SoundEventData 有实例状态机；淡出旧 clip 的一般事件投递、粒子跨 loop/stop 状态机属于 R46。R45 目标形态 transform 音频覆盖仍是原始文件配合本应用入场时序，不是重放原版 `Transform_Start_*` 骨架轨。
+## R44：发布前客户端一手机制审计 + 音乐自起舞所有权/混合边界debug（已本地安装，未发布Release）
+
+- **一手机制对照**：重新读取本机KR/CN WAD的Skin7图。两边语义一致但压缩BIN字节不同；84节点=79 Atomic+1 Selector+3 Sequencer+1 Parametric。每形态**163事件**=76 Particle+69 Sound+18 SubmeshVisibility（此前Ledger提到405是错误合计，已纠偏）。79 Atomic中56非空；`skin07-graph-inventory.json`是有损摘要，丢掉嵌套particle pair/hide列表/mIsSelfOnly并把省略loop/kill写成null，不能用来断言没有骨挂载。原始事件默认loop=true/kill=true/selfOnly=false；33/76粒子有真实骨、39用不存在hash→原点、4无骨名；18个hide hash全部可解析；2条detachable是hideflash不是幻影。
+- **不存在的客户端数据，不再列为缺失实现**：KR/CN Skin7及链接bin均无`rigPoseModifierData`及8类派生rig modifier，无MaskData；SKL/SKN字节也无附件/约束记录。Weapon是独立Skeleton sibling，R41强绑已撤销，不能再从“通用约束没做”推导出手部缺约束。完整清单见`native/SKIN07-CLIENT-GAPS.md`与`native/evidence/production/release-parity-20261225/audit-report.md`。
+- **R44 当时未完成（历史结论：P1 原版图音效已由上方 R45 实现，P0 粒子/可见性实例状态机已由上方 R46 实现；R44 当时的这两项缺口不是当前状态）**：P0事件实例生命周期——缺省mIsLoop/mIsKill=true提取丢失、runtime只用detachable位，未实现首轮only/kill=false尾段/零时长瞬间事件/淡出源事件；因此Dance_Loop幽灵每轮重生、Dance_Intro burst与Q/R tail被截。P1原版图音效69条/形态、42唯一事件名无音频sink（activeSounds仅计数）。正常桌面仍不播Run_Variation；TURN单clip高斯0.34与Light collar hold是R36有意近似；Idle_In过渡跳过是R22产品例外。泛型图解释器/完整SoundEventData不宣称完成。
+- **音乐自起舞状态机bug修复（desktop/music-monitor.cjs + main.cjs）**：①未满requiredMs的Playing→Paused旧逻辑返回qualifying=true致短通知/视频声可触发；现在只有已合格会话进入release grace，未合格暂停立即idle，反复短blip不累计。②personaAsk在异步模型前改lastUiAction使所有权丢失；被拒action在校验前release也留孤儿Dance；现在release统一同时清ownership+停native；persona入口同步让权；beginAction先校验后交接（接受动作不必额外Idle往返）；补缺失personaSeq。③A合格换B时保留A的release宽限，B独立累计满requiredMs才接管；超时仍需重新合格。④host `clip`显式让权并抑制同场；阈值0不被默认值吞；maxObservationGap=max(5000,poll*3+1000)；stdout停发看门狗超时停舞/清状态/kill重启helper；禁用环境拒绝toggle时pushState。
+- **原生R39边界修复（native/runtime/lux_main.cpp）**：①同动作A→A重触发不再被previous!=track排除，按hash查表走显式0.1秒线性（Q→Q真实5中间样本）；②目标raw入场clip无ActionTrack仍允许previousClip淡出，查不到pair默认0.2秒线性（Water Transform_Water→Idle1真实11中间样本），8形态到站不再硬切；③action/clip先select后setSpeed，不覆盖outgoing previousSpeed；倍速完成的剩余帧由动画秒换算墙钟；④取消转向（delta≤3°或form打断）发turn-complete cancelled，desktop transform-start/complete也清turnGazeActive，避免永久禁音乐舞动/好奇/自主。
+- **回归**：`native/build/lux-native-runtime.exe` 1,158,656 bytes SHA-256 `b600e82f9e6a17f415dd4ebf6cb783a5c314231a9b011b66e282937d67047302`，覆盖前用同hash候选运行`--selftest-all`全通过，23:47本地重载后进程确认使用该exe。真实候选Electron+native：R39既有回归通过；既有R37音乐smoke通过（3次自动进入/53 Loop帧/开关持久/暂停宽限，real SMTC probeQQMusic+Edge）；新增`music-dance-ownership-smoke.cjs`通过（短blip不舞、被拒动作后仍归音乐管且音乐停会停、persona立即停舞、同场不重启、恰好两次合格auto舞）；新增`client-edge-parities.cjs`通过（A→A、turn cancel delivery、Water raw→Idle0.2）；新增`music-dance-unit-regression.cjs`通过。证据在`native/evidence/production/release-parity-20261225/`。**候选尚未发布到GitHub Release；严格完整动作/事件parity仍以P0关闭为前提。**
+
+## R43：修复Idle1法杖偏移根因——删除R22对Idle1下半身的非原版冻结，恢复完整原版姿势
+
+- 用户指出当前Idle1的法杖仍比modelviewer原版更远离手。逐层对照发现不是Weapon raw通道缺失：本地GLB独立FK Idle1 Weapon↔R_Hand为**.08655–.10009m**，与公开modelviewer当前Skin07解码FK约**10.56–12.29cm**在同一量级；但R42实际Native trace仅**.07395–.09273m**。
+- **根因：** [lux_animation.cpp](native/runtime/lux_animation.cpp) `sampleLocalPose`最后仍保留R22的Idle1稳定化：把Root、Pelvis、左右Hip/Knee/Foot/Toe全部覆盖成Idle1 t=0姿态，只让上身继续动。Weapon是独立通道，手随上身、法杖随Weapon，冻结下半身改变了手臂世界轨迹与法杖的原始对应，造成Idle1就可见的错位。该覆盖不存在于国服原始GLB、public modelviewer clip或原动画图。
+- **R43修复：** 只删除这段Idle1下半身覆盖，完整保留原版Root/Pelvis/腿脚/上身原始采样。其余R42原始动作策略不变：R法杖主动离手、原始VFX、幻影后置、R39混合均保留；没有手绑或根锚。
+- **验证：** 修复后真实Native启动段Weapon↔R_Hand为**.09065–.09541m**，进入原始GLB FK与public viewer完整轨迹范围，不再显示R22造成的额外偏移。Native `--selftest-all` **15/15通过**；R39默认0.2线性混合真实回归通过。证据[r43-idle-pose-fidelity/report.json](native/evidence/production/r43-idle-pose-fidelity/report.json)。候选runtime `f84581df0270408ab960b74c59b5ff640a0b291bdfc9898c3eb128f30a20ff2d`，1,158,656bytes，已实机启用。
+- **仍待完成：** 逐动作排查其它非原版后处理（R36 Light collar固定、TurnL/R高斯平滑等）；补齐原图Selector/Sequencer/Parametric节点、TransitionClip中间片段、事件粒子detach、约束/挂点等通用机制。R43只确认并修复Idle直接根因，不宣称整个原版机制目标完成。
+
+## R42：撤销R38动作根锚定与R41强制握杖；保留幻影后置和原图混合，恢复所有原版动作（包括R主动离手）
+
+### 用户最终确认与纠错
+- 用户明确要求：“除了幻影维持在拉克丝后方，撤销R38的更新”；并指出“有的动作法杖就是要离开手的啊！比如R，详细检查每一个动作，必须与客户端原版进行对照”。
+- **R41（及R40全骨架Root行程移除）错误**：R41把Spell4可见法杖网格用Idle握持关系强行绑到R_Hand，虽然让杖看起来在手中，却篡改了原版R动作——R演出法杖本来就会主动离开手，光线/VFX更不绑定手。R41从未封存；错误候选ZIP、测试和证据移出交付目录至`production-release/withdrawn-r41-wrong-handbinding-evidence`，不得当功能证据。已运行插件期间短暂载入候选也已关闭，最终重新启用R42。
+
+### R42实际改动：撤销到原始动作数据
+- `lux_engineering`：删除`stationaryActionRoot`白名单；删除R38对`pose.t[Root]`的固定；删除R39给淡出previous追加的根锚条件；删除R40求Idle世界锚点delta并平移全world代码；删除R40释放姿态缓存额外根delta。`renderFrame`现在直接使用R39原始线性/slerp混合后的完整局部pose解算world，不做任何逐动作Root/Weapon/R_Hand修正、不手绑杖、不冻结位移。
+- **保留R38中唯一正确的幻影后置**：`lux_vfx.cpp`两个dance_avatar仍保留 authored raw Z=-75 → native本地/world -Z；真实Loop410帧每帧16draw、Intro0、持久wrap，ghostLocalZ=ghostWorldZ=-.605625、actorRootAnchored=0，报告[dance/r26-live/report.json](native/evidence/production/dance/r26-live/report.json) runtime896b…通过。未把R38整套合并；只保留该独立偏移和诊断。
+- **保留R39原版动画图混合**：默认无条目线性.2秒、显式0硬切/.1秒、进入动作速度时钟仍有效；不恢复0.12/smoothstep。最终真实trace[animation-blends report](native/evidence/production/r39-blending/report.json) runtime896b…通过，Dance退出淡出样本actorRootAnchored=0（确认根锚已撤）。
+- R40/R38相关回归脚本与报告（`stationary-action-root-smoke`、`r38-actions-ghosts`、`r40-staff-grip`）已移出交付，仅存`withdrawn-r38-r40-root-anchoring-evidence`作历史，避免旧测试把已撤销的锚定误报为必须行为。
+
+### 详细原版对照：不是每个动作都应握杖
+- [R42原客户端对照与全部动画/VFX审计](native/evidence/production/r42-original-staff-audit/report.json)：直接解析本机KR客户端及CN镜像的Lux WAD/全部10形态GLB动画。**每形态65个clip，共650动画实例、221,910条通道**；跨形态74个不同clip名。原Skin7图84条（79 Atomic+1 Selector+3 Sequencer+1 Parametric），76粒子事件、69声音、18其他，60个原EffectKey；原VFX参数905 palettes、456 systems、2941 emitters、1971 bindings等全部保持，不因桌面重绑。原生`--selftest-all` **15/15**、parity2591项（10形态/1694帧/37 mounts/40 launches）用raw原版动画与VFX解算对照全部通过。
+- **真实原始Weapon→手骨原点诊断（原版GLB与客户端anm展开数据，单位模型；不是手绑约束）**：
+  - Idle1 .074–.093；Q/Spell1 .052–.218；W/Spell2 .059–.553；E/Spell3 .049–.452：原始动画握持，W/E握点/朝向变化属于原版，不强行固定Idle局部offset。
+  - Laugh .090–.106；Joke .050–.182；Taunt .075–.100；Listen Idle2 .072–.227；Nap Idle3 .085–.108；Play with light Idle4 .078–.137：原动画原始持杖/摆杖轨迹保留，不手绑。
+  - **R castR / Angry R（Spell4）原始gap .343→1.839（完整真实R帧最高2.042）**：法杖主动离手的表演；R光线、法杖星饰、法阵、释放源点、所有光效参数由原始独立Weapon/socket轨迹驱动。全部恢复原样，绝不把R法杖或VFX绑到R_Hand。
+  - **Dance_Intro** .056→71.989、**Dance_Loop** 71.907–72.161：原动画Intro后段主动将Weapon移出/隐藏，Loop本来就是不持杖舞；不是bug，不吸回手。
+  - 其余移动/Recall/Transform/Death等内部原clip逐条列表、时长、通道数、Root/Weapon位移保存在报告`originalAnimations.clips`；R42无白名单、无clip override，因此全部保留原数据。行走/窗口位移、变身/回城、死亡等均恢复原版Root动作，不再桌面钉住。
+- 结论：先前把“法杖不在手”一律当bug并扩到R是错误方向；R38统一根锚既改位移又影响Weapon/VFX配套，R40扩成全骨架仍不等于原版。**R42撤销这些改写，按每个原始动作原样保留，包括R法杖主动离手。** 最终runtime `896b3fa20e0411ef1d112155a7c8f0d7e74bdd9a50e53ad62de7213b3738a008`，1,159,168bytes。R42取代R40；R41作废。
+
+## R40：修复根锚定后法杖脱手——从“只改Root平移”改为整副骨架统一刚体平移，保留所有手/法杖相对关系
+
+### 根因
+- 用户报告“法杖现在没有正确在拉克丝的手中”。检查原始Light骨骼：`Skeleton`下有独立兄弟`Root`与`Weapon`；`Root→Pelvis→…→R_Hand`是身体手骨，`Weapon→Upper/Lower_Weapon→staff sockets`是法杖，**Weapon不是Root的子骨**。原始各动作同时给Root和Weapon写入相同演员世界行程，并叠加各自肢体/法杖弧线。
+- R30只把Root平移钉回Idle锚点，没同步Weapon。R38把单Root锚定推广到所有静止动作后，多类动作更常出现法杖留在游戏世界原演员路径上的位置，而身体回桌面锚点。R39保留这一pose级pin，故仍脱手。原始GLB实测例：Spell1同时Root和Weapon各含约1单位演员行程；Dance_Intro Weapon还有独立的-70隐藏偏置（这是原舞本身不带杖，不可强制吸回手）。
+- 可复现对照：R39同一Spell1 t=.4，星光法杖末端在左下而手在左侧伸展却未握到杖；原版动作的Weapon整体偏移差异与骨骼关系推导一致。
+
+### 修复
+- `lux_engine.cpp renderFrame`不再修改`pose.t[Root]`。先按原始（或R39线性/slerp混合）局部pose完整`buildWorld(pose,world)`，求`delta = Idle1 t0 Root世界锚点 − 当前Root世界位置`，再把这个**同一三维平移**加到world中每一个矩阵的translation行（m[3],m[7],m[11]）。手、Weapon、法杖端点、Ground/Overhead等Skeleton兄弟locator、衣摆、全部VFX socket与蒙皮palette/DXR共享同一个刚体delta。
+- 因是整副已解算骨架的刚体平移，所有手/法杖相对向量和原始局部旋转、位移、缩放严格不变；不会把法杖另吸到手、不改变动作弧线或星芒。Dance的Weapon原始远离是作者编舞的一部分，保持原样。过渡期间对raw blend结果整体平移，Root锚点全程稳定，法杖仍跟手一起淡入淡出。
+- R特写/释放光束缓存：`computeCast`在t>1时用raw clip t1重建释放姿态，R40对该释放姿态应用**t1自身的锚定delta**（不能用后帧变化的Root行程），使释放源点与已锚定角色一致。R37/R39的淡入混合、R38幻影偏移等保持。
+- **实测：** `--selftest-all`恢复并达到**15/15通过**，包括R release locks160、staff tip/orb anchors、原动画图线性混合探针；修正中先发现R释放缓存仍用raw未平移位置导致releaseLocks失败、以及独立测试重建未平移，均按同一刚体原则修复后通过，没有放宽阈值。
+- 真实Electron/Native R40重跑：R38全10静止动作rootYrange0且pelvis motion保留，`weaponHandGap`诊断加入真实trace（Weapon骨原点到R_Hand原点距离；不是硬编码握手约束，原版允许沿杖滑动/转动，关键保证是相对向量与原始相同，整副平移不改它）；R39混合真实trace仍通过（默认Dance入12样本/出11样本，0.2线性，Q/W等），R37音乐自动舞蹈仍通过3次进入/52真实Loop帧。新实拍[修复前R39 Spell1](<D:/Elementalist-Lux-DSH-1.2.2/production-release/r39-staff-debug/Spell1-r39-wide.png>)与[修复后R40 Spell1](<D:/Elementalist-Lux-DSH-1.2.2/production-release/r40-staff-fixed/Spell1-wide.png>)，后者法杖贯穿右手并可见两端星芒；Joke修复后同样随手伸展。
+- **最终runtime** `4f17e76d2904bcf78991622967759b19d7117fc243c527af3a7bb1690775807a`，1,162,240 bytes。综合证据[report.json](native/evidence/production/r40-staff-grip/report.json)、[R40全部自测日志](native/evidence/production/r40-staff-grip/selftest-all.log)。R40取代R39。
+
+## R39：动作切换改用原版 Skin7 动画图混合规则——默认0.2秒线性、速度时钟、显式0硬切/0.1秒保留，并完整分类42时长/20过渡片段
+
+### 规则来源与资产
+- 用户提供原始客户端`DATA/Characters/Lux/Animations/Skin7.bin`的AnimationGraphData语义复核。R39从本机KR/CN两份WAD只读提取类型`0xf5fb07c7`的同一张`mBlendDataTable`并断言两边一致；`mUseCascadeBlend`未开启（全骨架统一权重），`mCascadeBlendValue=0`。新工具`native/extract-client-animation-blends.mjs`导出`native/assets/runtime/lux-animation-blends.bin`（LXAB v1，1020bytes，SHA256 `86cf5a6c932d4bf3db0f64ef5f7d88dcc09b03e5e1eea1f8c1e1a143cec96f74`），审计[animation-blends.json](native/evidence/animation-blends.json)。
+- 表共**62**条：**42条TimeBlendData**（14条显式0硬切、16条约0.10000000149即0.1f、12条省略mTime结构默认0.2秒）+**20条TransitionClipBlendData**。每条保留from/to FNV32与kind；Transition的value是中间clip名称hash，绝不能当秒数。原`lux-emission.bin`的legacy ClipBlend只含30个显式mTime条目，不能区分省略mTime的TimeBlend与TransitionClip，R39动画切换不再用它。
+- 20条Transition全部是Run_Base/Run_Haste/Run_Variation/Run_Homeguard_IN/Homeguard Loop→Idle1..4且插入`Idle_In`；没有任何静止展示动作→动作的过渡条目。**R22为桌面停步稳定明确停用Idle_In，本R39保留该locomotion例外**，不把过渡hash当 seconds，也不重新引入7.43秒停步表演。完整分类已载入runtime；未来若要逐对还原Run→Idle的Idle_In中间段需另改locomotion状态机。
+
+### 运行时修改
+- `lux_animation.h/.cpp`：`AnimationBlendTable`载入并校验LXAB62条；`blendWeight()`由smoothstep改为**线性x**，旧动作权重1→0、新动作0→1、位置/缩放线性、旋转仍走最短slerp；`fadeElapsed += dt*abs(speed)`，即混合时钟按**进入的新clip播放速度**运行。0.2秒为原图无条目默认，不是GUI自定值。
+- `lux_main.cpp selectAction`：动作切换先查原图表。**表无(A,B)**→0.2秒线性；**TimeBlendData**→显式mTime（0硬切、0.1秒等；省略mTime导出为0.2）；**TransitionClip**→按kind识别，不误读。静止动作的返回Idle不再人为清掉混合，改走原图默认：例如Dance_Loop→Idle1无专属条目→0.2秒线性。行走到达仍保留R22专用硬稳定路径和“不播Idle_In”的产品例外；进入Run步态仍按R28逐帧校准，不为追求表面一致破坏步幅/脚底。
+- `lux_engine.cpp`根锚定条件扩展到“current或正在淡出的previous是静止动作”，因此退场0.2秒淡出期间Root三轴仍固定在演员锚点，不会因旧动作Raw Root暗中滑出。R38幻影后置/衣摆稳定/PBR等不变。
+
+### 真正运行时与内部探针证据
+- 真Electron+Native R39 [report.json](native/evidence/production/r39-blending/report.json)，逐呈现帧trace新增fadeDuration/fadeElapsed/blendWeight/previousClip：
+  - `Idle1→Dance_Intro`（表中无条目）：**11个中间权重样本**，fadeDuration=.2；如fadeElapsed=.0333849时weight=.166924（恰为elapsed/duration；旧smoothstep应约.07834）。完整显示线性递增。
+  - `Dance_Loop→Idle1`（无条目，R37自动舞/手动舞退出路径）：**12个中间权重样本**，fadeDuration=.2，weight依次约.084212/.166532/.250338/.333528…=fadeElapsed/duration，不再硬切；同时每帧`actorRootAnchored=1`，根不滑。
+  - `Idle1→Spell1`显式TimeBlendData mTime0：`fadeDuration=0,fadeElapsed=0,blendWeight=1,previousClip=none`，保持原版硬切。
+  - `Spell1→Spell2`显式TimeBlendData mTime=.1：fadeDuration=.1，fadeElapsed=.0167892/.0333985/.0501189时weight=.167892/.333985/.501189，线性，不沿用旧fallback。
+- `--selftest-all` **15/15通过**；内部独立AnimationPlayer probe验证新动作speed2.5、dt=.02→fadeElapsed=.05，speed.5→.01，与线性中点；LXAB分类断言42/20/cascadefalse/default.2亦通过。该测试真实调用新代码，不是只算文档。
+- R38全动作根锚定真实回归在最终R39 runtime仍通过：10动作rootYrange0且pelvis motion保留；R37音乐自动舞动真实Electron/Native仍通过3次进入/53个Dance_Loop帧。R39 runtime `714a97b8caa1274226f9429fd7af6eb63326872015ead128590f4a7ee41ce84c`，1,160,192bytes；最终封存见对应manifest。
+
+## R38：全部静止展示动作固定演员根骨平移；纠正幻影到拉克丝后方
+
+### 1. “有的动作突然位移”：R30只固定了Q/W/E，其余动作仍照搬游戏世界演员行程
+- 用户反馈部分动作会突然位移。重新逐通道审计原客户端GLB：所有形态的多数共享动作Root translation带世界演员移动。相对Idle1起点最大位移（模型单位）：Spell4/R≈**0.732**、Dance_Loop≈**0.650**、Joke≈**1.510**、Taunt≈0.357、Idle2≈0.471、Idle4/play≈0.310；Dance_Loop循环还会回到不同的Root x。游戏里这是角色胶囊在世界里走动/跳跃、摄像机跟随；桌面固定舞台没有世界摄像机，照搬就表现成整体瞬移。R30只固定Spell1/2/3，漏掉其它动作。
+- **R38修复：** `lux_engine.cpp`在采样完整局部姿势之后、buildWorld之前，`stationaryActionRoot`白名单统一把**仅Root translation三个分量**固定为原始Idle1 t=0演员锚点 `(-.0131,1.07902,.04845)`。覆盖全部当前UI静止展示动作：Spell1/2/3/4（含Angry R）、Laugh、Joke、Taunt、Dance_Intro、Dance_Loop、Idle2、Idle3、Idle4/play，以及Attack1/2/3、Crit、Channel。Root rotation、全部其它骨骼、骨盆/腿手/衣摆/法杖、时间、蒙皮、PBR、VFX和facing yaw保持原版；行走Run_*与变身/回城舞台有意不固定，Reading继续自己的rig。
+- **真实Electron+Native全量实测** [r38 root-actions-report.json](native/evidence/production/r38-actions-ghosts/root-actions-report.json)：castR、angryR、Laugh、Joke、Taunt、Idle2、Idle3、play各采50帧，Dance_Intro161帧、Dance_Loop42帧；所有动作真实`actorRootAnchored=1`、`rootYrange=0`、RootY稳定1.07902，同时pelvis仍真实运动（如Spell4约.0193、Dance_Intro.0170、Joke.00339、Laugh.00196）。R30原Q/W/E真实回归继续root ranges0/0/0；R37音乐自动舞蹈3次进入等完整回归在R38 runtime仍通过。Native自测从15项起1项parity旧检查因仍用未固定raw palette对照Spell4而失败，已更新该独立重建按同一R38 Root固定政策后15/15通过，没有放宽阈值掩盖。
+- 说明：Y range=0直接证明根骨锚定；代码固定的是XYZ全部三分量。未指名具体问题动作，所以审计覆盖全部当前UI动作，不把步行的真实窗口位移误删。
+
+### 2. lolmodelviewer确认两个幻影都在后方：撤回R24前后翻转，恢复本地负Z
+- 用户用lolmodelviewer确认两个Dancer幻影均在Lux后方。R24把通用“raw -Z is front”的手性翻转套到`dance_avatar`位置，raw Z=-75被翻成native +Z即镜头前，结论有误并被当轮截图误读；现在以原查看器与用户确认为准。
+- **R38修复：** `lux_vfx.cpp` ghost专用转换恢复 authored raw坐标：`ghostOffset=(±70,0,-75)*U`，不做Z取反；native角色局部/面对镜头0°时世界Z=**-0.605625**（负Z在Lux后方），X对称±.565左右错开。两个幻影仍用原始加色material与随facing旋转的局部偏移，不改位置数据来源、不新增假分身；它们与主角共享深度缓冲，主角不透明身体挡住重叠部分，因此不再盖到脸和正面，只在后方轮廓外露出。
+- **真实窗口回归** [dance/r26-live/report.json](native/evidence/production/dance/r26-live/report.json)：R38 runtime，Dance_Intro162帧0 ghost、Dance_Loop410帧每帧16draw/ghostFrame=1，原1秒窗口后316帧及回绕30帧仍持续，Idle后0；全部Loop真实帧`ghostLocalZ=ghostWorldZ=-0.605625`，`bothPhantomsBehind=true`。CLI真实捕获1360² / `Dance_Loop` t=.5也报`actorRootAnchored=true,ghostDraws=16,ghostLocalZ=-.605625`；预览`production-release/r38-ghost-preview/Dance_Loop-r38.png`可见两蓝青幻影在主角身体后方被遮挡，而非R24正面压身图。旧R24报告仅留历史，空间前后结论被R38取代。
+- **最终runtime** `3c9a8d09dfd0ec5352fa3f00719e2fc5a0829ebc45c60c5a5e0b3fd6fd817e3a`，1,152,000 bytes。综合报告[r38-actions-ghosts/report.json](native/evidence/production/r38-actions-ghosts/report.json)。R37音乐监控、R36衣摆稳定、R35 PBR、R34窗口视觉、R33语音、R32任务生命周期保留。
+
+## R37：监听 Windows 系统媒体播放——稳定播放音乐时自动进入原生循环舞蹈
+
+### 实现与隐私边界
+- **只读 Windows SMTC 播放状态，不录音、不用麦克风。** 新增`desktop/music-windows.ps1`：本机Windows PowerShell通过WinRT `Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager.RequestAsync()`枚举系统媒体会话，只输出`SourceAppUserModelId`与`GetPlaybackInfo().PlaybackStatus`的紧凑JSON。它不播放/暂停/切歌，不读取音频采样、麦克风、歌曲标题/歌手/歌词，更不读取音乐文件。持久helper每1.5秒在内存中观察，无任何媒体内容落盘。
+- 实机探针实际发现本机`QQMusic.exe`会话（当时状态`Opened`，不是播放）。这证明使用的是系统真实Session API且不会把“打开了播放器但未播放”当作音乐。`native/evidence/production/music-dance/windows-smtc-probe.json`仅保存应用id与状态，无曲名。
+- **去抖状态机** `desktop/music-monitor.cjs`：只接受`Playing`；忽略`Opened/Paused/Stopped/Changing`、失败payload及自身PowerShell/native/window-agent。稳定连续播放达到**1800ms**才满足`qualifying`（防通知音/切歌瞬态）。暂停/切歌/短暂无Playing有**3000ms宽限**，宽限内保持舞蹈；超过则退出并重置。主进程观察间隔过长或主播放器切换会重新累计，不瞬间频闪。默认poll1500ms，环境`LUX_MUSIC_POLL_MS`可调（250–10000ms）；测试可调required/release阈值。
+- **自动舞蹈：** 主进程独立音乐开关默认开启（`music-dance-setting.json`持久化），不等同于自主走路开关。只有空闲、Idle1、无手动动作/拖动/变身/阅读注视/主动说话/面板打开时才触发；调用原有`beginAction('Dance',{source:'music-auto',musicAuto:true,portrait:'smile',reason:'system-music-playing'})`，Native真实播`Dance_Intro`后进入原版`Dance_Loop`并持续循环。自动舞蹈**不发声、不调用LLM/S1-mini**，不抢麦克风或音乐。
+- **停止与让权：** 播放持续结束/暂停超过宽限→native `stop`回`Idle1`；用户手动选其它动作、拖动窗口或切换形态→立即让出控制，并在**当前这段连续播放会话**内不再抢回（直到播放器报告持续停止>宽限，下一次播放重新武装）。关闭音乐自动舞动开关也会停止当前自动Dance、杀helper并持久化off。主动随机动作/主动说话/好奇转向因需空闲Idle1不会打断舞蹈。切换到其它音乐app会在宽限内继续、随后按新app重新累计。
+- **可观测与UI：** Desk/窗口新增按钮“音乐自动舞动 · 开/关/正在舞蹈”，并明确提示不开启麦克风、不录音、不读歌名歌词。`overlayState.musicDance`提供enabled/setting/active/phase/app/qualifying；生命周期只将app id、状态、时间用于本地诊断，不记录标题。报告kind `music-monitor/music-presence/music-dance/music-dance-setting`。Shutdown清理helper，异常退出会报告并在1.8秒后重启；测试注入source仅当`LUX_MUSIC_TEST_FEED=1`且仅电子测试环境可用。
+
+### 真实回归与证据
+- 纯状态机[unit.json](native/evidence/production/music-dance/unit.json)：Opened/Paused不触发、PowerShell自身播放不触发、播放需稳定累计；900ms pause宽限保持、超宽限idle；app切换与长观察间隙重新arm；静态审计无getUserMedia/录音路径。
+- **真实Electron主进程 + 真实Native窗口** [report.json](native/evidence/production/music-dance/report.json)使用确定性的测试SMTC状态注入（通过只有测试env启用的parent IPC，不伪造Windows API；真实helper另行实机探测）。保留完整生命周期：
+  - `Opened` 1100ms不触发；`Playing`达到阈值后自动开始第1次，`ui-action Dance source=music-auto`，Native真实帧出现`Dance_Intro`并进入`Dance_Loop`；持续播放期间收集到52个真实`Dance_Loop`呈现帧，无任何speech synthesizing/speaking。
+  - 手动动作`idle`立即释放自动舞蹈并抑制同一播放会话；继续输入Playing也不重新抢回。
+  - 转为Paused超过宽限后presence idle + rearmed；再次稳定Playing自动开始第2次。
+  - 真实点击Desk按钮关闭→停止Dance回Idle1，`music-dance-setting.json`写入false；持续Playing也不触发。再次点击开启→写true，重新累计后第3次自动舞蹈。
+  - 再次暂停：420ms时仍保持；超过900ms测试宽限后释放回native `Idle1`，最终trace尾部clip为Idle1。整套测试3次自动进入、52个真实循环帧，所有断言通过。
+- 回归：R34活动窗口OCR/注视/整句真实测试仍通过；R33真实气泡/动作/语音边界测试仍通过；R36衣摆稳定Native未改（runtime仍`8d6958…`）。默认生产阈值1800/3000ms较测试700/900更保守。
+- **限制：** 只识别向Windows系统媒体控制（GSMTC）登记并有`Playing`状态的应用，如QQ音乐等播放器/浏览器媒体。游戏音效、没有SMTC的播放器、直播声卡或纯系统声音不会触发；若要识别任意物理输出音频需另做WASAPI loopback并涉及音频数据隐私，本R37未启用。
 
 ## R36：消除裙摆间歇抽搐——稳定衣摆加性跟随层（不改模型/骨骼/转向轨迹）
 
@@ -636,7 +765,7 @@ Harness `/lux speak`/`/lux ask` 或UI试听 → `lib/host.js` → `desktop/main.
 - 新 UI 的自动测试 [interaction-smoke.cjs](native/test/interaction-smoke.cjs) 验证真实 Electron/Chromium DOM、IPC、native stdin、Win32 helper：右键 panel、四个 tab、十形态切换实际进入 Fire 再回Light、动作按钮、真实 Reading、指向手势事件、指针拖动并核对 Win32 `GetWindowRect` x/y 与保存位置、轻点回应、语音按钮触发 S1-mini `synthesizing`。隐藏 overlay 仅用于自动测试不干扰用户；真实安装实例可见运行。
 - 自动测试中的指针事件通过真实渲染器 DOM 处理器发起；最终实机 overlay topmost、z-order、可见窗口与进程已另行核对。没有声称做过像素级旧1.2.0 UI复刻。
 - 回退：插件管理器安装旧 `D:\Elementalist-Lux-DSH-1.2.0\dsh-elementalist-lux` 是旧WebGL/Vox历史备份，不属于生产推荐。视觉可回退到上一轮optics原型 `native/build/lux-native-runtime.pre-fixed-pan-a83ca7e0.exe`（有自动pan）；更早pre-optics `…pre-optics-78e40f1f.exe` 保留作历史对照；原始冻结debug rollback为 [backup](../../backup/)（旧4aa hash，不含本次UI/optics/固定舞台）。
-- 最终重新封存的发布包、SHA-256与清单在 `D:\Elementalist-Lux-DSH-1.2.2\production-release\` 的 **r36** 文件（含Qwen3.5-4B默认模型、R12–R35全部渲染/交互/阅读/VFX/语音/窗口视觉/PBR修复，以及R36稳定衣摆跟随，含约2.74GB、便携推理运行时、整句预合成连续播报、原始左右转加性衔接、自主移动/朝向、按客户端纠正的各目标原始变身动画与VFX、Light collar稳定、真正点击穿透的稳定角色锚点UI、DSH自动恢复、Win32无resize移动、长时窗口稳定性回归及小范围OS命中/可信按钮输入验证）。
+- 最终重新封存的发布包、SHA-256与清单在 `D:\Elementalist-Lux-DSH-1.2.2\production-release\` 的 **r42** 文件（含Qwen3.5-4B默认模型、R12–R37全部渲染/交互/阅读/VFX/语音/窗口视觉/PBR/裙摆/音乐自动舞蹈、R38保留的幻影后置、R39原动画图混合，以及R42撤销动作根锚定恢复原始动作/VFX，含约2.74GB、便携推理运行时、整句预合成连续播报、原始左右转加性衔接、自主移动/朝向、按客户端纠正的各目标原始变身动画与VFX、Light collar稳定、真正点击穿透的稳定角色锚点UI、DSH自动恢复、Win32无resize移动、长时窗口稳定性回归及小范围OS命中/可信按钮输入验证）。
 
 ## 复现
 

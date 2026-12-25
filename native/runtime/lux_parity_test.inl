@@ -109,6 +109,29 @@ static int cmdSelftestParity(const Cli& a) {
         check(anim.loopsCompleted==loops+3 && anim.clientEventsDelivered==events+3,"three loop starts");
         selectAction(eng,"Spell2","0",true);
         check(std::fabs(anim.fadeDuration-.1)<.0001,"Q to W blend");
+        // R39: original explicit 0.1s TimeBlend + linear weights + incoming
+        // playback-speed blend clock. Probe a copy so the render sequence below
+        // keeps its authored state.
+        check(eng.animationBlends.timeCount==42&&eng.animationBlends.transitionCount==20&&
+              !eng.animationBlends.cascadeBlend&&std::fabs(eng.animationBlends.defaultSeconds-.2f)<1e-6f,
+              "LXAB original blend classification");
+        check(anim.previousClip>=0&&anim.isFading(),"explicit timed blend active");
+        auto linear=anim;
+        for(double f:{.25,.5,.75}){linear.fadeElapsed=linear.fadeDuration*f;check(std::fabs(linear.blendWeight()-f)<1e-6,"R39 linear blend weight "+std::to_string(f));}
+        linear=anim;linear.fadeElapsed=0;linear.speed=2.5;
+        const double beforeFade=linear.fadeElapsed;linear.update(.02);
+        check(std::fabs(linear.fadeElapsed-.05)<1e-6,"R39 blend clock follows incoming speed");
+        linear.speed=.5;linear.fadeElapsed=0;linear.update(.02);
+        check(std::fabs(linear.fadeElapsed-.01)<1e-6,"R39 blend clock follows slowed incoming action");
+        // A missing pair uses default linear0.2s; an explicit TimeBlendData
+        // with mTime0 is a hard cut. Both are distinct from TransitionClip.
+        selectAction(eng,"Laugh","0",true);
+        check(std::fabs(anim.fadeDuration-.2)<1e-6,"R39 missing pair defaults to0.2s");
+        auto defaultProbe=anim;defaultProbe.fadeElapsed=defaultProbe.fadeDuration*.5;
+        check(std::fabs(defaultProbe.blendWeight()-.5)<1e-6,"R39 default fallback uses linear midpoint");
+        anim.setClip("Idle1",true,0,true);
+        selectAction(eng,"Spell1","0",true);
+        check(anim.previousClip<0&&anim.blendWeight()==1.0,"R39 explicit mTime0 is hard cut");
         rd.showcase=true;
         const char* names[]={"Spell1","Spell2","Spell3","Attack1"};
         for(int i=0;i<4;i++){

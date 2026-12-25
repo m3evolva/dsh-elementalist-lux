@@ -59,6 +59,7 @@ struct RenderFrameDesc {
     bool vfxEnabled = true;
     bool materialOverrides = true; // MatOverride material-animation pass on character submeshes
     bool statefulVfx = true; // persistent emitter slots/live particle lists for sprite/ground/mesh VFX
+    bool eventInstances = false; // R46 live Skin7 particle/visibility instance state machine (window path)
     const std::vector<uint32_t>* vfxFx = nullptr;
     float vfxTime = 0.0f;
     float exposure = 1.0f;
@@ -77,7 +78,14 @@ struct RenderFrameDesc {
 
 struct RenderStats {
     bool pbrMaterial=false; // R35 auxiliary albedo/normal/roughness/metallic maps active
+    bool actorRootAnchored=false; // R38 stationary presentation action Root translation pinned
+    bool danceGhostOffsetRecorded=false;
+    float danceGhostLocalZ=0.f; // negative is behind in native character space (R38)
+    float danceGhostWorldZ=0.f; // after facing yaw, diagnostic only
+    float weaponHandGap=0.f; // R40 staff-socket/right-hand rigid grip diagnostic (world units)
     int actionFx = 0, missingFx = 0, unboundBones = 0, activeSounds = 0, mountInstances = 0, hiddenPrimitives = 0, portraitBeams = 0, portraitMeshes = 0;
+    int eventAlive = 0, eventRendered = 0, eventStartsTotal = 0, eventStopsTotal = 0, eventHiddenBits = 0;
+    uint32_t eventVisibilityMask = 0;
     int bookTriangles=0,wardFx=-1,wardDraws=0;
     float pageFrame=-1.f,gripError=0;
     Vec3f wardAnchor{},wardTint{};
@@ -136,6 +144,24 @@ struct EngineConfig {
     bool verbose = false;
 };
 
+// R46: one fired ParticleEventData pair. `instance` is the persistent VfxSlotRuntime key;
+// bornWall is the animator wall clock at spawn. Natural lifetime is derived from raw emitters.
+enum ParticleEventStopReason : uint8_t { ParticleEventAlive=0, ParticleEventEndFrame=1, ParticleEventLoopEnd=2, ParticleEventClipStop=3, ParticleEventNaturalEnd=4 };
+struct ParticleEventInstance {
+    uint32_t instance=0;
+    uint64_t generation=0,eventIndex=0;
+    int clip=-1,fx=-1,node=-1;
+    uint32_t eventId=0,trackHash=0,flags=0;
+    double bornWall=0.0,endedWall=-1.0,lastAge=0.0;
+    bool alive=true,anchored=false;
+    Vec3f birthAnchor{};
+    uint8_t stopReason=ParticleEventAlive;
+};
+struct EventRuntimeStats {
+    uint64_t starts=0,endFrameStops=0,loopStops=0,clipStops=0,naturalEnds=0,unresolvedStarts=0,visibilityStarts=0,instancesCompiled=0;
+    uint32_t visibilityMask=0;
+};
+
 class NativeEngine {
 public:
     NativeEngine();
@@ -157,7 +183,14 @@ public:
     ActionPack actions;
     MaterialPack materialPack;
     EmissionPack emission;
+    AnimationBlendTable animationBlends; // R39 original Skin7 graph blend rules
     VfxSlotRuntime slotRuntime;
+    std::vector<ParticleEventInstance> eventParticles; // live only
+    std::vector<ParticleEventInstance> eventHistory;   // bounded retired audit trail
+    uint32_t eventVisibilityMask=0;
+    uint32_t nextEventInstance=0x50000000u;
+    EventRuntimeStats eventRuntimeStats;
+    void syncEventInstances();
     ShoulderGuide fireShoulders[2];
     DarkWings darkWings;
     std::vector<AttachmentSample> attachments;

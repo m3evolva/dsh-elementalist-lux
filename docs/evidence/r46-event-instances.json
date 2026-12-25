@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "kind": "lux-native-event-instances-selftest",
+  "passed": true,
+  "runtime": "R46",
+  "cases": [
+    {
+      "name": "dance_avatar_same_instance_across_loops",
+      "passed": true,
+      "detail": {
+        "first": 1342177280,
+        "afterLoops": [
+          1342177280
+        ],
+        "age": 7.0,
+        "loops": 1,
+        "starts": 1,
+        "loopStops": 0,
+        "eventRendered": 1,
+        "ghostDrawsInCapture": 0
+      }
+    },
+    {
+      "name": "dance_avatar_killed_at_clip_stop",
+      "passed": true,
+      "detail": {
+        "id": 1342177280,
+        "reason": 3,
+        "history": 1,
+        "aliveAfter": 0,
+        "clipStops": 1
+      }
+    },
+    {
+      "name": "q_cas_kill_false_survives_cancel",
+      "passed": true,
+      "detail": {
+        "id": 1342177280,
+        "aliveAfterCancel": true,
+        "aliveAt0.80": false,
+        "reason": 4,
+        "endedWall": 0.75
+      }
+    },
+    {
+      "name": "ice_r_kill_false_tail_continues_after_clip",
+      "passed": true,
+      "detail": {
+        "id": 1342177281,
+        "aliveAt3.4": true,
+        "reason": 4,
+        "endedWall": 6.1,
+        "wall": 6.2
+      }
+    },
+    {
+      "name": "visibility_persists_until_model_reset",
+      "passed": true,
+      "detail": {
+        "mask": 12,
+        "hiddenBits": 2,
+        "on": true,
+        "persists": true,
+        "reset": true
+      }
+    },
+    {
+      "name": "fading_source_delivers_event_and_tail",
+      "passed": true,
+      "detail": {
+        "id": 1342177281,
+        "bornDuringFade": true,
+        "tailAt2.65": true,
+        "reason": 4,
+        "deadline": 0.35
+      }
+    },
+    {
+      "name": "mIsLoop_true_refires_next_pass",
+      "passed": true,
+      "detail": {
+        "first": 1342177281,
+        "at7.9": 1,
+        "next": 1342177284,
+        "loopStops": 2,
+        "oldReason": 2
+      }
+    },
+    {
+      "name": "zero_length_start_and_end_same_update",
+      "passed": true,
+      "detail": {
+        "starts": 3,
+        "endFrameStops": 1,
+        "reason": 1,
+        "born": 0.0,
+        "ended": 0.0
+      }
+    },
+    {
+      "name": "fading_previous_keeps_loopfalse_first_pass_only",
+      "passed": true,
+      "detail": {
+        "loops": 1,
+        "instancesBeforeFade": 1,
+        "instancesAfterFade": 1,
+        "aliveAfterFade": 0
+      }
+    }
+  ]
+}

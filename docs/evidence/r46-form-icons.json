@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "kind": "lux-r46-form-icons-smoke",
+  "passed": true,
+  "runtime": "bbd615ceb3b5fed36b731974c3fedcd2b8caa724ac45e2212eca43fabf950207",
+  "light": {
+    "panelHidden": false,
+    "form": "Light",
+    "avatar": "avatar-light.png",
+    "avatarLoaded": true,
+    "avatarNatural": [
+      128,
+      128
+    ],
+    "avatarRect": [
+      46,
+      46
+    ],
+    "headerImageCount": 1,
+    "hasEmblemOverlay": false,
+    "icons": [
+      {
+        "src": "element-light.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-magma.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-dark.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-nature.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-fire.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-mystic.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-storm.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-water.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-ice.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-air.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      }
+    ]
+  },
+  "water": {
+    "panelHidden": false,
+    "form": "Water",
+    "avatar": "avatar-water.png",
+    "avatarLoaded": true,
+    "avatarNatural": [
+      128,
+      128
+    ],
+    "avatarRect": [
+      46,
+      46
+    ],
+    "headerImageCount": 1,
+    "hasEmblemOverlay": false,
+    "icons": [
+      {
+        "src": "element-light.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-magma.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-dark.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-nature.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-fire.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-mystic.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-storm.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-water.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-ice.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      },
+      {
+        "src": "element-air.png",
+        "loaded": true,
+        "w": 32,
+        "h": 33,
+        "rect": [
+          25,
+          25
+        ]
+      }
+    ]
+  },
+  "art": {
+    "files": 20,
+    "forms": [
+      "Light",
+      "Magma",
+      "Dark",
+      "Nature",
+      "Fire",
+      "Mystic",
+      "Storm",
+      "Water",
+      "Ice",
+      "Air"
+    ],
+    "elementSource": "elementalluxui_atlas.png top row",
+    "avatarSource": "lux_circle_7_*.png",
+    "manifestSha256": "49fb23d0c8ea3075b643daa5ed1672e645f59e698cb3b1f29fb77cb2e301eb19"
+  },
+  "screenshots": [
+    "forms-light.png",
+    "forms-water.png"
+  ],
+  "header": "avatar only; no emblem overlay"
+}

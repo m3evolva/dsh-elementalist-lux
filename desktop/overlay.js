@@ -5,18 +5,85 @@
 ;(() => {
   'use strict'
   const $ = q => document.querySelector(q)
-  const stage = $('#stage'), hit = $('#hit'), label = $('#label'), bubble = $('#bubble'), panel = $('#panel'), choices = $('#choices'), nav = $('#nav'), chat = $('#chat'), chatForm = $('#chatForm'), bubbleInput = $('#bubbleInput'), bubbleForm = $('#bubbleForm')
+  const stage = $('#stage'), hit = $('#hit'), label = $('#label'), bubble = $('#bubble'), panel = $('#panel'), choices = $('#choices'), nav = $('#nav'), chat = $('#chat'), chatForm = $('#chatForm'), bubbleInput = $('#bubbleInput'), bubbleForm = $('#bubbleForm'), formAvatar = $('#formAvatar')
   if (!window.luxUI) throw Error('Lux UI bridge unavailable')
   const send = (type, payload) => window.luxUI.send(type, payload)
   const FORMS = ['Light', 'Magma', 'Dark', 'Nature', 'Fire', 'Mystic', 'Storm', 'Water', 'Ice', 'Air']
   const META = {
     Light: {zh:'光明', color:'#ffd675'}, Air: {zh:'气旋', color:'#66fbe1'}, Fire: {zh:'火焰', color:'#ff633c'}, Water: {zh:'水流', color:'#4495ff'}, Nature: {zh:'自然', color:'#6be899'}, Magma: {zh:'熔岩', color:'#ff5129'}, Ice: {zh:'冰霜', color:'#aaf1ff'}, Storm: {zh:'风暴', color:'#a388ff'}, Dark: {zh:'黑暗', color:'#ac68f7'}, Mystic: {zh:'秘术', color:'#ff98c8'}
   }
+  // R45 original Skin7 graph SFX. Native animation time decides event starts
+  // and stops; this renderer only decodes whitelisted local Opus buffers and
+  // mixes short one-shot voices with WebAudio. No recording/network path exists.
+  const sfxEngine={ctx:null,master:null,buffers:new Map(),loading:new Map(),nodes:new Map(),cancelled:new Set(),preloading:false,preloaded:false,played:0,stopped:0,errors:0,last:null}
+  let graphSfxOn=false,graphSfxAvailable=0
+  function sfxContext(){
+    if(sfxEngine.ctx)return sfxEngine.ctx
+    const AC=window.AudioContext||window.webkitAudioContext
+    if(!AC)throw Error('WebAudio unavailable')
+    const ctx=new AC({latencyHint:'interactive'})
+    const master=ctx.createGain();master.gain.value=0.72;master.connect(ctx.destination)
+    sfxEngine.ctx=ctx;sfxEngine.master=master;return ctx
+  }
+  function sfxBuffer(file){
+    if(sfxEngine.buffers.has(file))return Promise.resolve(sfxEngine.buffers.get(file))
+    if(sfxEngine.loading.has(file))return sfxEngine.loading.get(file)
+    const pending=(async()=>{
+      const raw=await window.luxUI.loadSfx(file)
+      const bytes=raw instanceof ArrayBuffer?raw:raw&&raw.buffer?raw.buffer.slice(raw.byteOffset||0,(raw.byteOffset||0)+(raw.byteLength||raw.length||0)):new Uint8Array(raw).buffer
+      const decoded=await sfxContext().decodeAudioData(bytes)
+      sfxEngine.buffers.set(file,decoded)
+      return decoded
+    })().catch(err=>{sfxEngine.errors++;sfxEngine.last={error:String(err?.message||err).slice(0,180),file};throw err}).finally(()=>sfxEngine.loading.delete(file))
+    sfxEngine.loading.set(file,pending);return pending
+  }
+  async function preloadGraphSfx(){
+    if(sfxEngine.preloading||sfxEngine.preloaded||!graphSfxOn||!graphSfxAvailable)return
+    sfxEngine.preloading=true
+    try{
+      const files=await window.luxUI.sfxCatalog()
+      for(const file of files){if(!graphSfxOn)break;try{await sfxBuffer(file)}catch{};if(sfxEngine.buffers.size%8===0)await new Promise(r=>setTimeout(r,0))}
+      sfxEngine.preloaded=graphSfxOn&&sfxEngine.buffers.size>=files.length
+    }catch(err){sfxEngine.errors++;sfxEngine.last={error:String(err?.message||err).slice(0,180),file:'catalog'}}
+    finally{sfxEngine.preloading=false}
+  }
+  function stopGraphSfx(serial,fade=0.035){
+    const node=sfxEngine.nodes.get(serial)
+    if(!node){if(typeof serial==='number'){sfxEngine.cancelled.add(serial);if(sfxEngine.cancelled.size>512)sfxEngine.cancelled.clear()};return}
+    sfxEngine.nodes.delete(serial);sfxEngine.stopped++
+    const ctx=sfxEngine.ctx,now=ctx.currentTime
+    try{
+      node.gain.gain.cancelScheduledValues(now);node.gain.gain.setValueAtTime(node.gain.gain.value,now);node.gain.gain.linearRampToValueAtTime(0.00001,now+fade)
+      node.source.stop(now+fade+0.01)
+    }catch{}
+  }
+  async function playGraphSfx(event){
+    if(!graphSfxOn||!event||typeof event.file!=='string')return
+    const serial=event.serial,ctx=sfxContext()
+    if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+    sfxEngine.cancelled.delete(serial)
+    let buffer
+    try{buffer=await sfxBuffer(event.file)}catch{return}
+    if(!graphSfxOn||sfxEngine.cancelled.has(serial)){sfxEngine.cancelled.delete(serial);return}
+    try{
+      const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;gain.gain.value=1
+      source.connect(gain).connect(sfxEngine.master)
+      const node={source,gain,file:event.file,name:event.name||'',startedAt:ctx.currentTime,duration:buffer.duration}
+      sfxEngine.nodes.set(serial,node);sfxEngine.played++;sfxEngine.last={serial,file:event.file,name:event.name||'',at:Date.now(),state:ctx.state,duration:buffer.duration}
+      source.onended=()=>{if(sfxEngine.nodes.get(serial)===node)sfxEngine.nodes.delete(serial)}
+      source.start()
+    }catch(err){sfxEngine.errors++;sfxEngine.last={error:String(err?.message||err).slice(0,180),file:event.file}}
+  }
+  function resetGraphSfx(){
+    for(const serial of [...sfxEngine.nodes.keys()])stopGraphSfx(serial,0.025)
+    sfxEngine.cancelled.clear()
+  }
+  window.__luxSfxDiag=()=>({enabled:graphSfxOn,available:graphSfxAvailable,decoded:sfxEngine.buffers.size,loading:sfxEngine.loading.size,preloading:sfxEngine.preloading,preloaded:sfxEngine.preloaded,active:sfxEngine.nodes.size,played:sfxEngine.played,stopped:sfxEngine.stopped,errors:sfxEngine.errors,state:sfxEngine.ctx?.state||'none',last:sfxEngine.last})
   const PREF_KEY = 'elementalist-lux.native-ui.v1'
   let pref = {}
   try { pref = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {} } catch {}
   let zh = typeof pref.zh === 'boolean' ? pref.zh : !/^en/i.test(navigator.language)
-  let tab = 1, form = 'Light', speech = {value:'idle'}, modelState = {}, clip = 'Idle1', speakingLine = '', speechFace = 'reply', sleeping = false, bubbleTimer = 0, busyTimer = 0, menuAnchor = null, proactiveOn = true, autonomyOn = true
+let tab = 1, form = 'Light', speech = {value:'idle'}, modelState = {}, clip = 'Idle1', speakingLine = '', speechFace = 'reply', sleeping = false, bubbleTimer = 0, busyTimer = 0, menuAnchor = null, proactiveOn = true, autonomyOn = true, musicDanceOn = true, musicDanceActive = false
   let characterLayout = null, pointerClaimed = false, lastPointer = null, lastInputShape = ''
   const choose = (en, cn) => zh ? cn : en
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
@@ -98,7 +165,13 @@
   }
   function setForm(next, rerender = true) {
     if (!FORMS.includes(next)) return
-    form = next; stage.dataset.form = form; accent(); updateLabel(); if (rerender && !panel.hidden) render()
+    form = next; stage.dataset.form = form; accent(); updateFormIdentity(); updateLabel(); if (rerender && !panel.hidden) render()
+  }
+  function updateFormIdentity() {
+    const low = form.toLowerCase()
+    formAvatar.src = '../art/forms/avatar-' + low + '.png'
+    formAvatar.title = formAvatar.alt = choose(form + ' form portrait', META[form].zh + '形态头像')
+    stage.dataset.element = low
   }
   function updateLabel() { label.textContent = choose('Elementalist Lux', '大元素使 拉克丝') + '  ·  ' + choose(form + ' form', META[form].zh + '形态') }
   function portraitUrl(name) { return '../art/' + (name || 'idle') + '.webp' }
@@ -173,6 +246,7 @@
     if (props.on) b.classList.add('on')
     if (props.danger) b.classList.add('primary')
     if (props.color) { const i = document.createElement('i'); i.style.setProperty('--swatch', props.color); b.append(i) }
+    if (props.icon) { const im = document.createElement('img'); im.className = 'element-icon'; im.alt = ''; im.src = props.icon; b.append(im) }
     if (props.k) { const s = document.createElement('strong'); s.textContent = props.k; b.append(s) }
     b.append(document.createTextNode(title))
     if (props.hint) { const e = document.createElement('em'); e.textContent = props.hint; b.append(e) }
@@ -210,7 +284,7 @@
     choices.replaceChildren()
     if (tab === 0) {
       section(choose('Ten elements', '十种元素形态'))
-      for (const f of FORMS) button(choose(f + ' · ' + META[f].zh, META[f].zh + ' · ' + f), () => setFormFromUI(f), {color:META[f].color, on:f===form, title:META[f].zh + '形态 · ' + f})
+      for (const f of FORMS) button(choose(f + ' · ' + META[f].zh, META[f].zh + ' · ' + f), () => setFormFromUI(f), {icon:'../art/forms/element-' + f.toLowerCase() + '.png', on:f===form, title:META[f].zh + '形态 · ' + f})
       note(choose('Switching element prewarms that form’s own S1-mini adapter.', '切换形态会自动预热该形态专属的 S1-mini 语音适配器。'))
     } else if (tab === 1) {
       section(choose('Spells & actions', '技能与动作'))
@@ -247,6 +321,9 @@
       section(choose('Window', '窗口'))
       button(choose('Look at the active window', '注视当前窗口'), () => { closePanel(); send('lookAtActiveWindow') }, {wide:true, title:choose('Read text on the active window locally, look toward it, and tell you what Lux noticed. The screenshot is discarded immediately.','让拉克丝看向当前活动窗口，在本机识别其中的文字并用一句话告诉你她看到了什么。截图处理完立即丢弃，不会保存或上传。')})
       note(choose('A look happens only when you click here. Lux reads visible text locally; the screenshot is never saved or uploaded.','只有点击这里时她才会看当前活动窗口。文字在本机识别，截图不会保存或上传。'))
+      button(choose('Music auto-dance · ' + (musicDanceActive ? 'Dancing' : musicDanceOn ? 'On' : 'Off'), '音乐自动舞动 · ' + (musicDanceActive ? '正在舞蹈' : musicDanceOn ? '开' : '关')), () => { musicDanceOn = !musicDanceOn; send('toggleMusicDance'); render() }, {wide:true, on:musicDanceOn || musicDanceActive, title:choose('When a Windows media app reports music playing steadily, Lux enters her native looping Dance. Starting a manual action or dragging pauses it for that playback session. Only app playback status is read — no microphone, audio recording, song titles or lyrics.','当 Windows 媒体应用报告音乐稳定播放时，拉克丝自动进入原版循环舞蹈。手动操作会暂停本次播放期间的自动舞蹈。只读取应用的播放状态，不开启麦克风、不录音，也不读取歌曲名或歌词。')})
+    button(choose('Original graph SFX · ' + (graphSfxOn ? 'On' : 'Off'), '原版图音效 · ' + (graphSfxOn ? '开' : '关')), () => { send('toggleGraphSfx') }, {wide:true, on:graphSfxOn, title:choose('Play the original Skin7 SoundEventData cues extracted from the installed game client. The original audio files are bundled locally.','播放从本机客户端原版 Skin7 SoundEventData 提取的原始音效和形态语音；原始音频文件已随插件本地打包。')})
+      note(choose('Listens only to Windows media playback status. A short pause between tracks is tolerated; sustained pause, stopped or app exit makes her return to idle.','仅监听 Windows 媒体播放状态：切歌的短暂间隙不会打断，持续暂停、结束或播放器退出后会回到待机。'))
       button(choose('Autonomous movement · ' + (autonomyOn ? 'On' : 'Off'), '自主移动 · ' + (autonomyOn ? '开' : '关')), () => { send('toggleAutonomy'); render() }, {wide:true, on:autonomyOn, title:choose('Let Lux choose her own walks. Turning this off still allows curious glances.','让拉克丝自己决定何时散步；关闭后仍会好奇地张望，但不会自主走路。')})
       note(choose('When movement is off, she stays where you placed her; manual walk buttons and curious glances still work.', '关闭自主移动后，她会留在你放下的位置；手动走路按钮仍可使用，也仍会好奇地四处张望。'))
       button(choose('Lux may speak up · ' + (proactiveOn ? 'On' : 'Off'), '拉克丝主动交流 · ' + (proactiveOn ? '开' : '关')), () => { proactiveOn = !proactiveOn; send('toggleProactive'); render() }, {wide:true, on:proactiveOn})
@@ -357,12 +434,21 @@
       if (event.model) { modelState = event.model; if (!panel.hidden && tab === 2) render() }
       if (typeof event.autonomy === 'boolean' && event.autonomy !== autonomyOn) { autonomyOn = event.autonomy; if (!panel.hidden && tab === 3) render() }
       if (typeof event.proactive === 'boolean' && event.proactive !== proactiveOn) { proactiveOn = event.proactive; if (!panel.hidden && tab === 3) render() }
+      if (event.musicDance && (event.musicDance.enabled !== musicDanceOn || event.musicDance.active !== musicDanceActive)) { musicDanceOn = Boolean(event.musicDance.enabled); musicDanceActive = Boolean(event.musicDance.active); if (!panel.hidden && tab === 3) render() }
+      if (event.graphSfx) {
+        graphSfxOn = Boolean(event.graphSfx.enabled); graphSfxAvailable = Number(event.graphSfx.available) || 0
+        if (!graphSfxOn) resetGraphSfx(); else if (!sfxEngine.preloaded) preloadGraphSfx()
+        if (!panel.hidden && tab === 3) render()
+      }
       if (event.line) { speakingLine = event.line }
       if (event.face) { speechFace=event.face; bubble.querySelector('img').src = portraitUrl(event.face) }
-    } else if (event.type === 'persona-error') { showBubble('', 'concern'); speakingLine = ''; showBubble(choose('I lost my train of thought. Please try again in a moment.', '我刚刚走神了，请稍后再试一次。'), 'concern', '') }
+    } else if (event.type === 'sfx-play') { void playGraphSfx(event) }
+    else if (event.type === 'sfx-stop') stopGraphSfx(event.serial)
+    else if (event.type === 'sfx-reset') resetGraphSfx()
+    else if (event.type === 'persona-error') { showBubble('', 'concern'); speakingLine = ''; showBubble(choose('I lost my train of thought. Please try again in a moment.', '我刚刚走神了，请稍后再试一次。'), 'concern', '') }
     else if (event.type === 'anger-trigger') { hideBubble(); bubble.querySelector('img').src=portraitUrl('spark') }
     else if (event.type === 'hide-bubble') hideBubble()
     else if (event.type === 'menu') openPanel(Number.isInteger(event.tab) ? event.tab : 1)
   })
-  accent(); updateLabel(); placeUI(); send('ready')
+  accent(); updateFormIdentity(); updateLabel(); placeUI(); send('ready')
 })()

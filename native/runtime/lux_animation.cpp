@@ -20,22 +20,95 @@ static void applyBasePose(const ModelPack& p, LocalPose& out) {
     }
 }
 
-void AnimationPlayer::fireClientEvents(double from, double to) {
-    if(!track)return;
-    for(uint32_t i=0;i<track->count;i++){
-        const auto& e=actions->events[track->first+i];
-        double t=e.begin(track->fps);
+void AnimationPlayer::emitInstanceSignal(uint8_t kind,const ActionTrack* sourceTrack,int clip,uint64_t generation,uint32_t eventIndex) {
+    // ClipStop is generation-wide and intentionally has no source track.
+    if(!generation||(kind!=AnimEventClipStop&&!sourceTrack))return;
+    AnimationEventSignal s; s.kind=kind;s.clip=clip;s.generation=generation;s.eventIndex=eventIndex;
+    instanceSignals.push_back(s);
+}
+
+void AnimationPlayer::fireClientEventsFor(const ActionTrack* sourceTrack,int clip,uint64_t generation,uint64_t loopPass,double from,double to,bool allowSound) {
+    if(!sourceTrack||!actions)return;
+    for(uint32_t i=0;i<sourceTrack->count;i++){
+        const uint32_t eventIndex=sourceTrack->first+i;
+        const auto& e=actions->events[eventIndex];
+        double t=e.begin(sourceTrack->fps);
         if(t>from+1e-7 && t<=to+1e-7){
             std::string name=e.type==1?"particle/":e.type==2?"sound/":"visibility/";
-            events.push_back({name+std::to_string(e.id),currentClip,t,wallTime});
+            events.push_back({name+std::to_string(e.id),clip,t,wallTime});
             ++clientEventsDelivered; ++eventsDelivered;
+            const bool repeatEachPass=(e.flags&4)!=0;
+            if(e.type==1||e.type==3){
+                if(repeatEachPass||loopPass==0)emitInstanceSignal(AnimEventStart,sourceTrack,clip,generation,eventIndex);
+            }else if(e.type==2&&allowSound){
+                // mIsLoop only controls the animation-event firing cadence; it
+                // does not make the sound itself loop. Missing BIN fields were
+                // exported by R44 as the original default true bits in LXAC.
+                if(repeatEachPass||currentLoopPass==0)triggerSound(e,currentClip);
+            }
         }
     }
 }
 
-void AnimationPlayer::fireClipEvent(int clip, double clipTime) {
+void AnimationPlayer::fireClientEvents(double from, double to) {
+    fireClientEventsFor(track,currentClip,currentGeneration,currentLoopPass,from,to,true);
+}
+
+void AnimationPlayer::fireInstanceEnds(const ActionTrack* sourceTrack,int clip,uint64_t generation,double from,double to) {
+    if(!sourceTrack||!actions)return;
+    for(uint32_t i=0;i<sourceTrack->count;i++){
+        const auto& e=actions->events[sourceTrack->first+i];
+        if(e.type!=1||e.end<0)continue;
+        const int startFrame=e.start<0?0:e.start;
+        if(e.end<startFrame)continue; // negative/less-than-start means no end frame
+        const double t=double(e.end)/sourceTrack->fps;
+        if(t>from+1e-7&&t<=to+1e-7)emitInstanceSignal(AnimEventEnd,sourceTrack,clip,generation,sourceTrack->first+i);
+    }
+}
+
+void AnimationPlayer::emitSoundStop(uint64_t serial) {
+    AnimationSoundCue c; c.play=false; c.serial=serial; c.clip=currentClip;
+    soundCues.push_back(c); ++soundStops;
+}
+
+void AnimationPlayer::triggerSound(const ActionEvent& e,int clip) {
+    const bool killOnStop=(e.flags&2)!=0;
+    // Wwise Play replaces an instance that is killable. A kill=false sound may
+    // overlap a later play; its source clip is no longer allowed to stop it.
+    if(killOnStop){
+        for(auto it=activeSounds.begin();it!=activeSounds.end();){
+            if(it->killOnStop&&it->clip==clip&&it->eventId==e.id){emitSoundStop(it->serial);it=activeSounds.erase(it);}
+            else ++it;
+        }
+    }
+    const uint64_t serial=++nextSoundSerial;
+    activeSounds.push_back({serial,currentGeneration,clip,e.id,(e.flags&4)!=0,killOnStop});
+    AnimationSoundCue c; c.play=true; c.serial=serial; c.eventId=e.id; c.trackHash=track?track->hash:0; c.clip=clip;
+    soundCues.push_back(c); ++soundStarts;
+}
+
+void AnimationPlayer::stopLoopingSounds(uint64_t generation) {
+    for(auto it=activeSounds.begin();it!=activeSounds.end();){
+        if(it->generation==generation&&it->loopOnWrap){emitSoundStop(it->serial);it=activeSounds.erase(it);}
+        else ++it;
+    }
+}
+
+void AnimationPlayer::retireGeneration(uint64_t generation) {
+    if(!generation)return;
+    for(auto it=activeSounds.begin();it!=activeSounds.end();){
+        if(it->generation==generation){
+            if(it->killOnStop)emitSoundStop(it->serial);
+            it=activeSounds.erase(it);
+        }else ++it;
+    }
+    if(retiredGenerations.insert(generation).second)emitInstanceSignal(AnimEventClipStop,nullptr,-1,generation);
+}
+
+void AnimationPlayer::fireClipEventFor(const ActionTrack* sourceTrack,int clip,uint64_t generation,uint64_t loopPass,double clipTime,bool allowSound) {
     if (!pack || clip < 0) return;
-    fireClientEvents(clipTime-1e-6,clipTime);
+    fireClientEventsFor(sourceTrack,clip,generation,loopPass,clipTime-1e-6,clipTime,allowSound);
+    fireInstanceEnds(sourceTrack,clip,generation,clipTime-1e-6,clipTime);
     const auto& c = pack->clips[clip];
     for (uint32_t i = 0; i < c.eventCount; ++i) {
         const auto& e = pack->events[c.eventStart + i];
@@ -46,9 +119,14 @@ void AnimationPlayer::fireClipEvent(int clip, double clipTime) {
     }
 }
 
-void AnimationPlayer::fireRange(int clip, double fromExclusive, double toInclusive, bool wrapInclusive) {
+void AnimationPlayer::fireClipEvent(int clip, double clipTime) {
+    fireClipEventFor(track,clip,currentGeneration,currentLoopPass,clipTime,true);
+}
+
+void AnimationPlayer::fireRangeFor(const ActionTrack* sourceTrack,int clip,uint64_t generation,uint64_t loopPass,double fromExclusive,double toInclusive,bool wrapInclusive,bool allowSound) {
     if (!pack || clip < 0) return;
-    fireClientEvents(fromExclusive,toInclusive);
+    fireClientEventsFor(sourceTrack,clip,generation,loopPass,fromExclusive,toInclusive,allowSound);
+    if(!wrapInclusive)fireInstanceEnds(sourceTrack,clip,generation,fromExclusive,toInclusive);
     const auto& c = pack->clips[clip];
     for (uint32_t i = 0; i < c.eventCount; ++i) {
         const auto& e = pack->events[c.eventStart + i];
@@ -61,20 +139,34 @@ void AnimationPlayer::fireRange(int clip, double fromExclusive, double toInclusi
     }
 }
 
+void AnimationPlayer::fireRange(int clip, double fromExclusive, double toInclusive, bool wrapInclusive) {
+    fireRangeFor(track,clip,currentGeneration,currentLoopPass,fromExclusive,toInclusive,wrapInclusive,true);
+}
+
 void AnimationPlayer::setClip(int clip, bool loopClip, double fadeSeconds, bool restart, uint32_t action) {
     if (!pack || clip < 0 || clip >= int(pack->h->clipCount)) return;
     const auto* nextTrack=actions?actions->find(profile,clip,action):nullptr;
     if(action && (!nextTrack||int(nextTrack->clip)!=clip))throw std::runtime_error("action/clip mismatch");
+    if(previousClip>=0){ retireGeneration(previousGeneration); previousGeneration=0; previousTrack=nullptr; previousLoopPass=0; }
     if (fadeSeconds > 0.0 && currentClip >= 0) {
         previousClip=currentClip; previousTime=currentTime; previousSpeed=speed;
         previousLoop=loop; prevFinished=finished;
+        previousGeneration=currentGeneration;
+        previousTrack=track; previousLoopPass=currentLoopPass;
         fadeDuration=fadeSeconds; fadeElapsed=0.0;
     } else {
+        if(currentClip>=0)retireGeneration(currentGeneration);
         previousClip=-1; fadeDuration=fadeElapsed=0.0;
+        previousGeneration=0; previousTrack=nullptr; previousLoopPass=0;
     }
     track=nextTrack;
     currentClip = clip;
     loop=loopClip;
+    // Sound generations are independent of serial allocation; use a separate
+    // monotonically increasing counter so a stop cue can never be confused
+    // with a new generation after many event starts.
+    currentGeneration=++soundGeneration;
+    currentLoopPass=0;
     if (restart) { currentTime=0.0; finished=false; }
     else seek(currentTime,false);
     ++transitionCount;
@@ -102,10 +194,13 @@ void AnimationPlayer::setPaused(bool value) { paused = value; }
 double AnimationPlayer::blendWeight() const {
     if (previousClip < 0 || fadeDuration <= 0.0) return 1.0;
     double x = std::clamp(fadeElapsed / fadeDuration, 0.0, 1.0);
-    return x * x * (3.0 - 2.0 * x);
+    // R39 original animation-graph default: linear cross-fade, old weight1→0,
+    // new weight0→1. No smoothstep/eased interpolation.
+    return x;
 }
 
-double AnimationPlayer::stepOne(int& clip, double& time, double dt, bool loopClip, double localSpeed, bool& finishedOut, bool deliverEvents) {
+double AnimationPlayer::stepOne(int& clip, double& time, double dt, bool loopClip, double localSpeed, bool& finishedOut, bool deliverEvents,
+                                const ActionTrack* sourceTrack,uint64_t generation,uint64_t& loopPass,bool primaryTimeline) {
     if (!pack || clip < 0) return 0.0;
     double d = clipDuration(clip);
     bool wrapped = false;
@@ -115,27 +210,35 @@ double AnimationPlayer::stepOne(int& clip, double& time, double dt, bool loopCli
     if (loopClip) {
         if (next >= d) {
             wrapped = true;
-            if (deliverEvents) fireRange(clip, old, d, false);
+            if (deliverEvents) fireRangeFor(sourceTrack,clip,generation,loopPass,old,d,false,primaryTimeline);
             const uint64_t wraps=uint64_t(std::floor(next/d));
             next=std::fmod(next,d);
             // A fading source must never increment the active animation's
             // loop count. Deliver complete intervening loops after a hitch.
             if(deliverEvents) {
-                loopsCompleted+=wraps;
+                if(primaryTimeline)loopsCompleted+=wraps;
                 for(uint64_t i=0;i<wraps;++i) {
-                    fireClipEvent(clip,0);
-                    fireRange(clip,0,i+1==wraps?next:d,false);
+                    ++loopPass;
+                    // Original BaseEventData: events end at this boundary.
+                    // Particle events stop only when mIsLoop=true; the engine
+                    // decides that per live instance from the exported flags.
+                    emitInstanceSignal(AnimEventLoopBoundary,sourceTrack,clip,generation);
+                    // A looping clip stops every mIsLoop sound at the pass
+                    // boundary; mIsLoop=false sounds keep running naturally.
+                    stopLoopingSounds(generation);
+                    fireClipEventFor(sourceTrack,clip,generation,loopPass,0,primaryTimeline);
+                    fireRangeFor(sourceTrack,clip,generation,loopPass,0,i+1==wraps?next:d,false,primaryTimeline);
                 }
             }
         } else if (next < 0.0) {
             next = std::fmod(next, d); if (next < 0) next += d;
         } else if (deliverEvents) {
-            fireRange(clip, old, next, false);
+            fireRangeFor(sourceTrack,clip,generation,loopPass,old,next,false,primaryTimeline);
         }
         finishedOut = false;
     } else {
         next = std::clamp(next, 0.0, d);
-        if (deliverEvents) fireRange(clip, old, next, false);
+        if (deliverEvents) fireRangeFor(sourceTrack,clip,generation,loopPass,old,next,false,primaryTimeline);
         finishedOut = next >= d - 1e-9;
     }
     time = next;
@@ -145,6 +248,10 @@ double AnimationPlayer::stepOne(int& clip, double& time, double dt, bool loopCli
 void AnimationPlayer::update(double dtSeconds) {
     if (!pack || currentClip < 0 || paused || dtSeconds <= 0.0) return;
     wallTime += dtSeconds;
+    // Some product paths deliberately clear previousClip after installing the
+    // destination clip (fast locomotion arrival). Retire its sound generation
+    // here so killable old-step sounds cannot outlive that cancellation.
+    if(previousClip<0&&previousTrack){retireGeneration(previousGeneration);previousGeneration=0;previousTrack=nullptr;previousLoopPass=0;}
     if (additiveClip >= 0 && additiveWeight > 0.0f) {
         const double d=clipDuration(additiveClip);
         if(d>0.0){
@@ -153,13 +260,21 @@ void AnimationPlayer::update(double dtSeconds) {
             else additiveTime=std::clamp(additiveTime,0.0,d);
         }
     }
-    stepOne(currentClip, currentTime, dtSeconds, loop, speed, finished, true);
+    stepOne(currentClip, currentTime, dtSeconds, loop, speed, finished, true,track,currentGeneration,currentLoopPass,true);
+    if(finished)retireGeneration(currentGeneration);
     if (previousClip >= 0) {
         if (fadeElapsed < fadeDuration) {
-            stepOne(previousClip, previousTime, dtSeconds, previousLoop, previousSpeed, prevFinished, false);
-            fadeElapsed += dtSeconds;
+            // A fading source still plays and delivers its original events.
+            // This path is general-event only (allowSound=false); R45 audio
+            // remains owned by the current timeline and retires this gen.
+            stepOne(previousClip, previousTime, dtSeconds, previousLoop, previousSpeed, prevFinished, true,previousTrack,previousGeneration,previousLoopPass,false);
+            // R39: original blend clock runs with the incoming action's speed.
+            // Use speed magnitude for reverse playback as well.
+            fadeElapsed += dtSeconds * std::abs(speed);
         }
         if (fadeElapsed >= fadeDuration) {
+            retireGeneration(previousGeneration);previousGeneration=0;
+            previousTrack=nullptr;previousLoopPass=0;
             previousClip = -1; fadeDuration = fadeElapsed = 0.0;
         }
     }
@@ -276,20 +391,10 @@ void AnimationPlayer::sampleLocalPose(LocalPose& out) const {
         }
         diagnosticAdditiveAngleDeg=strongestEffectiveDeg;diagnosticAdditiveWeight=w;
     }
-    // R22 non-action stability: Idle1's tiny hip/leg sway moved the soles a
-    // few pixels and made an otherwise stationary companion look jittery.
-    // Keep the torso's gentle breathing (Spine1+) but hold the complete lower
-    // body at the canonical Idle1 rest pose. Idle_In is no longer used for
-    // stopping. This also overrides any leftover turn layer on those bones.
-    if(currentClip>=0 && pack->clipName(currentClip)=="Idle1"){
-        LocalPose rest;sampleClipPose(currentClip,0.0,rest);
-        static const char* names[]={"Root","Pelvis","L_Hip","L_KneeUpper","L_KneeLower","L_Foot","L_Buffbone_Glb_Foot_Loc","L_Toe","R_Hip","R_KneeUpper","R_KneeLower","R_Foot","R_Buffbone_Glb_Foot_Loc","R_Toe"};
-        for(const char* name:names){
-            int n=pack->findNode(name);if(n<0)continue;
-            for(int k=0;k<3;++k){out.t[n*3+k]=rest.t[n*3+k];out.s[n*3+k]=rest.s[n*3+k];}
-            for(int k=0;k<4;++k)out.r[n*4+k]=rest.r[n*4+k];
-        }
-    }
+    // R43: do NOT freeze Idle1 Root/Pelvis/legs. That R22 companion
+    // stabilization made the hand and independently animated Weapon follow
+    // different trajectories from the original clip, visibly displacing the
+    // staff from the grip. Preserve the complete authored Idle1 pose.
     if(holdLightCollar&&heldCollarNode>=0&&heldCollarNode<int(pack->h->nodeCount)){
         std::copy(heldCollarRotation,heldCollarRotation+4,out.r.begin()+heldCollarNode*4);
     }

@@ -2,6 +2,8 @@
 # weights and generated runtimes. The full Windows bundle is distributed only
 # as checksummed release parts where its rights holders permit.
 /models/
+/art/
+/evidence/
 /runtime/
 /native/build/
 /native/assets/
@@ -9,6 +11,7 @@
 /native/evidence/
 /desktop/llm/runtime/
 /desktop/speech/engine/node_modules/
+/desktop/speech/s1mini-refs/
 /desktop/speech/espeak-ng-data/
 /desktop/speech/*.onnx
 *.exe

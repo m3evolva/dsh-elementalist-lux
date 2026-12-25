@@ -20,7 +20,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;bo
 #bubbleForm button:hover{background:#e4c38640}
 #panel{position:absolute;z-index:20;top:8px;left:calc(100% - 350px);right:auto;width:min(342px,calc(100% - 16px));max-height:calc(100% - 16px);display:flex;flex-direction:column;pointer-events:auto;overflow:hidden;color:var(--ink);background:linear-gradient(155deg,#172339fc,#101727fc 58%,#17172af5);border:1px solid #d6b9828c;border-radius:11px;box-shadow:none;backdrop-filter:blur(10px)}
 #panel header{display:flex;align-items:center;gap:10px;padding:11px 12px 8px;border-bottom:1px solid var(--rule)}
-#panel header img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid #e4c38682;box-shadow:0 0 14px #e4c38635}
+.form-avatar-wrap{position:relative;width:46px;height:46px;flex:none}
+.form-avatar{display:block;width:46px;height:46px;border-radius:50%;object-fit:cover;border:1px solid #e4c386a6;box-shadow:0 0 16px #e4c38642}
 #panel h1{font:600 17px Georgia,"Microsoft YaHei",serif;margin:0;color:#ffe8b8;letter-spacing:.04em}
 #panel header small{display:block;margin-top:2px;color:#9eafd1;font-size:11px}
 #close{margin-left:auto;width:29px;height:29px;border-radius:50%;color:#c4cee6;font:22px/1 Georgia,serif;border:1px solid transparent}
@@ -37,6 +38,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;bo
 #choices button.on{background:#e4c38623;border-color:#e4c38680;color:#ffe5af}
 #choices button.primary{background:linear-gradient(135deg,#6c82ce45,#4a326a55);border-color:#bda8e270}
 #choices button i{display:block;width:9px;height:9px;border-radius:50%;background:var(--swatch);box-shadow:0 0 8px var(--swatch);flex:none}
+#choices button img.element-icon{display:block;width:25px;height:25px;flex:none;object-fit:contain;border-radius:50%;filter:drop-shadow(0 0 3px #ffffff2e)}
+#choices button.on img.element-icon{filter:brightness(1.12) drop-shadow(0 0 5px #ffd67570)}
 #choices button strong{display:inline-grid;place-items:center;min-width:21px;height:21px;border:1px solid #e4c38665;border-radius:4px;color:#ffe1a0;background:#e4c38615;font:600 11px Georgia,serif;flex:none}
 #choices button em{margin-left:auto;font:normal 10px "Segoe UI",sans-serif;color:#8d9fbe}
 #choices p.note{grid-column:1/-1;margin:3px 1px;font-size:11px;line-height:1.55;color:#a7b5d1;background:#ffd6750b;border-left:2px solid #e4c38660;padding:6px 8px;border-radius:0 5px 5px 0}

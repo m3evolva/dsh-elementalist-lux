@@ -326,7 +326,11 @@ for(const form of forms){
       const type=kindMap[r.$],hide=r.bb41a45b||[]
       assert(type&&(!k||binding)&&(!r['60645d6a']||r['60645d6a'].length===1))
       const mask=model.skn.records.reduce((n,x)=>hide.includes(x.materialHash)?n|(1<<x.native.i):n,0)
-      const flags=(r['41f9b163']?1:0)|(r['72a03ff8']?2:0)|(r.d91e32ee?4:0)
+  // BaseEventData booleans omit their default true value from the BIN. Only
+  // an explicit zero is false; writing absent as false made the LXAC flags
+  // disagree with the client and prevented sound loop/kill semantics.
+  const kill=(r['72a03ff8']??1)!==0,loop=(r.d91e32ee??1)!==0
+  const flags=(r['41f9b163']?1:0)|(kill?2:0)|(loop?4:0)
       eventRows.push([parseInt(event,16),type,start??-1,end??-1,fx??-1,j?.node??-1,parseInt(k||'0',16),parseInt(bone||'0',16),mask,flags])
       return {event,source:a.source+'/f598463e/'+event,type:dictionary[r.$],status:'confirmed',startFrame:start??null,endFrame:end??null,
         startSeconds:(start??0)/a.fps,startStatus:start==null?'inferred':'confirmed',endSeconds:end==null?null:end/a.fps,endStatus:end==null?'absent':'confirmed',

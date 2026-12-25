@@ -143,8 +143,33 @@ static int selectAction(NativeEngine& eng,const std::string& name,const std::str
     if(actual=="Channel")loop=true;
     if(!loopArg.empty())loop=loopArg!="0";
     auto* previous=eng.animator.track;
-    double fade=blend && previous && track?
-        eng.emission.transition(previous->hash,track->hash,previous==track?0.f:.12f):0.f;
+    const int previousClip=eng.animator.currentClip;
+    // R39 original Skin7 AnimationGraphData blending. The old LXEM helper only
+    // held explicit TimeBlendData with mTime present; it could not distinguish
+    // an omitted-mTime TimeBlend (default0.2) from a TransitionClip. The LXAB
+    // table keeps all 62 entries and their kind.
+    double fade=0.0;
+    if(blend&&previousClip>=0){
+        // The blend table is keyed by animation-graph clip names, not by the
+        // ActionPack pointer identity. A direct raw clip (for example the
+        // target form Transform_* cue) can have no action track yet still fade
+        // out from the outgoing clip. Re-triggering the same action also has a
+        // real (A,A) entry; do not turn that into a hard cut just because both
+        // calls found the same track pointer.
+        const uint32_t fromHash=previous?previous->hash:clientId(eng.model.clipName(previousClip));
+        const uint32_t toHash=track?track->hash:clientId(actual);
+        const auto* rule=eng.animationBlends.find(fromHash,toHash);
+        if(!rule)fade=eng.animationBlends.defaultSeconds; // no entry: linear0.2s
+        else if(rule->kind==0){float seconds=0;std::memcpy(&seconds,&rule->value,sizeof seconds);fade=std::max(0.f,seconds);} // explicit0/0.1 or exported omitted0.2
+        else {
+            // TransitionClipBlendData inserts a clip. All20 Lux entries are
+            // Run*/Homeguard → Idle1..4 and insert Idle_In. R22 deliberately
+            // removed Idle_In from desktop locomotion stops; keep that explicit
+            // product exception, use the graph's default linear cross-fade for
+            // the direct transition, and never interpret its hash as seconds.
+            fade=eng.animationBlends.defaultSeconds;
+        }
+    }
     eng.animator.setClip(clip,loop,fade,true,track?track->hash:0);
     return clip;
 }
@@ -182,6 +207,7 @@ static int cmdCapture(const Cli& a) {
     std::vector<uint32_t> fxList = resolveVfx(eng, effectProfile, a.get("vfx", (angry||isReading(clip)||clip=="Idle4"||clip=="Taunt"||a.has("play-orb"))?"mounted":"none"));
     RenderFrameDesc rd; rd.vfxEnabled = !fxList.empty(); rd.vfxFx = &fxList; rd.vfxTime = a.getf("vfx-time", time);
     rd.clientEvents=a.get("client-events","1")!="0";rd.portrait=a.get("portrait","1")!="0";rd.statefulVfx=a.get("stateful","1")!="0";
+    rd.eventInstances=a.get("event-instances","0")=="1";
     rd.exposure = a.getf("exposure", 1.0f); rd.bloomStrength = a.getf("bloom", 0.85f); rd.bloomThreshold = a.getf("threshold", 1.0f);
     rd.vfxSoftness = a.getf("softness", 0.10f); rd.vfxGain = a.getf("gain", 1.15f); rd.useBindPose = a.has("bind");
     // Use the same stable raster path as the desktop for this iGPU.
@@ -269,7 +295,7 @@ static int cmdCapture(const Cli& a) {
        << ",\"warmMs\":" << std::chrono::duration<double, std::milli>(t1 - t0).count()
        << readingJson(eng,rd.readingTime)
        << ",\"cameraZoom\":" << eng.lastStats.cameraZoom << ",\"angryR\":" << (rd.angryR?"true":"false")
-       << ",\"stats\":{\"antialias\":" << (eng.lastStats.antialias?"true":"false") << ",\"pbrMaterial\":" << (eng.lastStats.pbrMaterial?"true":"false") << ",\"characterDraws\":" << eng.lastStats.characterDraws << ",\"characterIndices\":" << eng.lastStats.characterIndices
+       << ",\"stats\":{\"antialias\":" << (eng.lastStats.antialias?"true":"false") << ",\"pbrMaterial\":" << (eng.lastStats.pbrMaterial?"true":"false") << ",\"actorRootAnchored\":" << (eng.lastStats.actorRootAnchored?"true":"false") << ",\"danceGhostOffsetRecorded\":" << (eng.lastStats.danceGhostOffsetRecorded?"true":"false") << ",\"danceGhostLocalZ\":" << eng.lastStats.danceGhostLocalZ << ",\"danceGhostWorldZ\":" << eng.lastStats.danceGhostWorldZ << ",\"characterDraws\":" << eng.lastStats.characterDraws << ",\"characterIndices\":" << eng.lastStats.characterIndices
        << ",\"characterBoundsValid\":" << (eng.lastStats.characterBoundsValid?"true":"false") << ",\"characterLeft\":" << eng.lastStats.characterLeft << ",\"characterTop\":" << eng.lastStats.characterTop << ",\"characterRight\":" << eng.lastStats.characterRight << ",\"characterBottom\":" << eng.lastStats.characterBottom
        << ",\"overlayDraws\":" << eng.lastStats.overlayDraws
        << ",\"danceGhostDraws\":" << eng.lastStats.danceGhostDraws << ",\"danceGhostLeftDraws\":" << eng.lastStats.danceGhostLeftDraws << ",\"danceGhostRightDraws\":" << eng.lastStats.danceGhostRightDraws
@@ -1870,6 +1896,90 @@ static int cmdSelftest(int argc, char** argv, const Cli& a) {
     return rc;
 }
 
+// R46 dedicated state-machine regression. This drives the real native engine's
+// update -> boundary signal -> persistent instance -> D3D12 compile path (not
+// the legacy deterministic capture approximation). It checks the original
+// first-pass/loop/end/kill/tail/fade/visibility rules on raw Skin7 data.
+static int cmdSelftestEventInstances(const Cli& a) {
+    namespace fs=std::filesystem;
+    fs::path outDir=a.get("out-dir",".");fs::create_directories(outDir);
+    EngineConfig ec;ec.width=a.geti("width",192);ec.height=a.geti("height",192);ec.assetsDir=a.get("assets");ec.verbose=a.has("verbose");
+    NativeEngine eng;eng.init(ec);
+    RenderFrameDesc rd;rd.clientEvents=true;rd.statefulVfx=true;rd.eventInstances=true;rd.vfxEnabled=true;rd.dxrEnabled=false;rd.antialias=false;
+    auto render=[&](){CapturedFrame cap;eng.animator.events.clear();eng.animator.soundCues.clear();eng.renderFrame(rd,&cap,false);};
+    auto advance=[&](double dt){eng.animator.update(dt);render();};
+    auto advanceTo=[&](double wall,double dt=0.05){while(eng.animator.wallTime+1e-9<wall){double s=std::min(dt,std::max(0.0,wall-eng.animator.wallTime));if(s<=1e-9)break;advance(s);}};
+    auto alive=[&](uint32_t eventId){std::vector<uint32_t> ids;for(const auto& p:eng.eventParticles)if(p.alive&&p.eventId==eventId)ids.push_back(p.instance);return ids;};
+    auto history=[&](uint32_t eventId){std::vector<ParticleEventInstance> h;for(const auto& p:eng.eventHistory)if(p.eventId==eventId)h.push_back(p);return h;};
+    bool pass=true;std::ostringstream cases;
+    auto check=[&](const char* name,bool ok,const std::string& detail){if(!cases.str().empty())cases<<",";cases<<"{\"name\":\""<<name<<"\",\"passed\":"<<(ok?"true":"false")<<",\"detail\":"<<detail<<"}";if(!ok)pass=false;if(a.has("verbose"))std::fprintf(stderr,"events %s: %s %s\n",name,ok?"ok":"FAILED",detail.c_str());};
+
+    // 1. mIsLoop=false permanent dance_avatar survives wraps as the SAME instance.
+    eng.loadForm("Light");
+    if(eng.animator.findClip("Dance_Loop")<0)throw std::runtime_error("R46 test clip missing: Dance_Loop");
+    eng.animator.setClip("Dance_Loop",true,0,true);render();
+    auto d0=alive(0x223449c4u);uint32_t danceId=d0.empty()?0:d0[0];int maxGhost=0;
+    for(int i=0;i<70;++i){advance(0.1);maxGhost=std::max(maxGhost,eng.lastStats.danceGhostDraws);}
+    auto d1=alive(0x223449c4u);double danceAge=d1.empty()?0:([&]{for(const auto&p:eng.eventParticles)if(p.instance==danceId)return p.lastAge;return 0.0;}());
+    bool danceOk=d0.size()==1&&d1.size()==1&&d1[0]==danceId&&eng.animator.loopsCompleted>=1&&danceAge>6.26&&eng.eventRuntimeStats.starts==1&&eng.eventRuntimeStats.loopStops==0&&eng.lastStats.eventRendered>=1;
+    check("dance_avatar_same_instance_across_loops",danceOk,"{\"first\":"+std::to_string(danceId)+",\"afterLoops\":["+std::to_string(d1.empty()?0:d1[0])+"],\"age\":"+std::to_string(danceAge)+",\"loops\":"+std::to_string(eng.animator.loopsCompleted)+",\"starts\":"+std::to_string(eng.eventRuntimeStats.starts)+",\"loopStops\":"+std::to_string(eng.eventRuntimeStats.loopStops)+",\"eventRendered\":"+std::to_string(eng.lastStats.eventRendered)+",\"ghostDrawsInCapture\":"+std::to_string(maxGhost)+"}");
+    eng.animator.setClip("Idle1",true,0,true);render();auto dh=history(0x223449c4u);auto da=alive(0x223449c4u);bool danceKill=!dh.empty()&&dh.front().stopReason==ParticleEventClipStop&&da.empty();
+    check("dance_avatar_killed_at_clip_stop",danceKill,"{\"id\":"+std::to_string(danceId)+",\"reason\":"+std::to_string(dh.empty()?0:dh.front().stopReason)+",\"history\":"+std::to_string(dh.size())+",\"aliveAfter\":"+std::to_string(da.size())+",\"clipStops\":"+std::to_string(eng.eventRuntimeStats.clipStops)+"}");
+
+    // 2. Q q_cas (kill=false, own lifetime 0.72s) survives early clip replacement then ends itself.
+    eng.loadForm("Light");eng.animator.setClip("Spell1",false,0,true);render();auto q0=alive(0x5ba4a083u);uint32_t qid=q0.empty()?0:q0[0];advance(0.10);
+    eng.animator.setClip("Idle1",true,0,true);render();auto qAfter=alive(0x5ba4a083u);bool qAliveAfterCancel=qAfter.size()==1&&qAfter[0]==qid;
+    advanceTo(0.80);auto q80=alive(0x5ba4a083u);auto qh=history(0x5ba4a083u);bool qNatural=!qh.empty()&&qh.front().stopReason==ParticleEventNaturalEnd&&q80.empty();
+    check("q_cas_kill_false_survives_cancel",qAliveAfterCancel&&qNatural,"{\"id\":"+std::to_string(qid)+",\"aliveAfterCancel\":"+(qAliveAfterCancel?"true":"false")+",\"aliveAt0.80\":"+(q80.empty()?"false":"true")+",\"reason\":"+std::to_string(qh.empty()?0:qh.front().stopReason)+",\"endedWall\":"+std::to_string(qh.empty()?0:qh.front().endedWall)+"}");
+
+    // 3. Ice R r_avatar2 (original 6s life) continues through natural clip finish and retires by itself.
+    eng.loadForm("Ice");
+    if(eng.animator.findClip("Spell4")<0)throw std::runtime_error("R46 test clip missing: Ice Spell4");
+    eng.animator.setClip("Spell4",false,0,true);render();advanceTo(0.10);auto r0=alive(0xcd506cafu);uint32_t rid=r0.empty()?0:r0[0];
+    advanceTo(3.40);auto rEnd=alive(0xcd506cafu);bool rAtFinish=rEnd.size()==1&&rEnd[0]==rid&&eng.animator.finished;
+    advanceTo(6.20);auto rh=history(0xcd506cafu);bool rNatural=!rh.empty()&&rh.front().stopReason==ParticleEventNaturalEnd&&alive(0xcd506cafu).empty();
+    check("ice_r_kill_false_tail_continues_after_clip",rAtFinish&&rNatural,"{\"id\":"+std::to_string(rid)+",\"aliveAt3.4\":"+(rAtFinish?"true":"false")+",\"reason\":"+std::to_string(rh.empty()?0:rh.front().stopReason)+",\"endedWall\":"+std::to_string(rh.empty()?0:rh.front().endedWall)+",\"wall\":"+std::to_string(eng.animator.wallTime)+"}");
+
+    // 4. SubmeshVisibility hides while active, then stays hidden on loop/clip stop; a new form load resets the new model.
+    eng.loadForm("Light");
+    if(eng.animator.findClip("Death")<0)throw std::runtime_error("R46 test clip missing: Light Death");
+    eng.animator.setClip("Death",false,0,true);render();advanceTo(2.6);bool hiddenOn=eng.eventVisibilityMask!=0&&eng.lastStats.eventHiddenBits>0&&eng.lastStats.hiddenPrimitives>0;uint32_t mask=eng.eventVisibilityMask;
+    eng.animator.setClip("Idle1",true,0,true);render();advance(0.35);bool hiddenPersists=eng.eventVisibilityMask==mask&&mask!=0&&eng.lastStats.eventHiddenBits>0;
+    eng.loadForm("Light");bool hiddenReset=eng.eventVisibilityMask==0&&eng.eventParticles.empty()&&eng.eventHistory.empty();
+    check("visibility_persists_until_model_reset",hiddenOn&&hiddenPersists&&hiddenReset,"{\"mask\":"+std::to_string(mask)+",\"hiddenBits\":"+std::to_string(eng.lastStats.eventHiddenBits)+",\"on\":"+(hiddenOn?"true":"false")+",\"persists\":"+(hiddenPersists?"true":"false")+",\"reset\":"+(hiddenReset?"true":"false")+"}");
+
+    // 5. Fading source still runs and fires Dance_Intro burst at 2.5s; kill=false tail finishes after old clip stops.
+    eng.loadForm("Light");eng.animator.setClip(eng.animator.findClip("Dance_Intro"),false,0,true,0x0bbb0d85u);render();advanceTo(2.40);
+    eng.animator.setClip("Idle1",true,0.30,true);render();advanceTo(2.50);auto f0=alive(0x28cedc72u);uint32_t fid=f0.empty()?0:f0[0];bool fadeBorn=f0.size()==1&&fid!=0;
+    advanceTo(2.65);auto f1=alive(0x28cedc72u);bool fadeTail=f1.size()==1&&f1[0]==fid;advanceTo(2.90);auto fh=history(0x28cedc72u);bool fadeNatural=!fh.empty()&&fh.front().stopReason==ParticleEventNaturalEnd&&alive(0x28cedc72u).empty();
+    check("fading_source_delivers_event_and_tail",fadeBorn&&fadeTail&&fadeNatural,"{\"id\":"+std::to_string(fid)+",\"bornDuringFade\":"+(fadeBorn?"true":"false")+",\"tailAt2.65\":"+(fadeTail?"true":"false")+",\"reason\":"+std::to_string(fh.empty()?0:fh.front().stopReason)+",\"deadline\":"+std::to_string(fh.empty()?0:fh.front().lastAge)+"}");
+
+    // 6. Default-true mIsLoop Taunt event stops at wrap and fires as a new instance next pass at its original start frame.
+    eng.loadForm("Light");eng.animator.setClip(eng.animator.findClip("Taunt"),true,0,true,0xbc9c8463u);render();advanceTo(5.0);auto t0=alive(0xea981e88u);uint32_t tid=t0.empty()?0:t0[0];
+    advanceTo(7.9);auto th=history(0xea981e88u);bool loopStopped=tid!=0&&!th.empty()&&th.front().stopReason==ParticleEventLoopEnd&&alive(0xea981e88u).empty();
+    advanceTo(12.80);auto t1=alive(0xea981e88u);bool loopNew=t1.size()==1&&t1[0]!=tid&&eng.eventRuntimeStats.loopStops>=1;
+    check("mIsLoop_true_refires_next_pass",loopStopped&&loopNew,"{\"first\":"+std::to_string(tid)+",\"at7.9\":"+std::to_string(alive(0xea981e88u).size())+",\"next\":"+std::to_string(t1.empty()?0:t1[0])+",\"loopStops\":"+std::to_string(eng.eventRuntimeStats.loopStops)+",\"oldReason\":"+std::to_string(th.empty()?0:th.front().stopReason)+"}");
+
+    // 7. Water Recall_Exit_Water zero-length b2ca4525 starts AND ends in one update (not skipped); no lasting effect.
+    eng.loadForm("Water");
+    if(eng.animator.findClip("Recall_Exit_Water")<0)throw std::runtime_error("R46 test clip missing: Water Recall_Exit_Water");
+    eng.animator.setClip(eng.animator.findClip("Recall_Exit_Water"),false,0,true,0xf7ca8ac1u);render();auto zh=history(0xb2ca4525u);bool zeroOk=!zh.empty()&&zh.front().stopReason==ParticleEventEndFrame&&zh.front().bornWall==zh.front().endedWall&&alive(0xb2ca4525u).empty()&&eng.eventRuntimeStats.starts>=1&&eng.eventRuntimeStats.endFrameStops>=1;
+    check("zero_length_start_and_end_same_update",zeroOk,"{\"starts\":"+std::to_string(eng.eventRuntimeStats.starts)+",\"endFrameStops\":"+std::to_string(eng.eventRuntimeStats.endFrameStops)+",\"reason\":"+std::to_string(zh.empty()?0:zh.front().stopReason)+",\"born\":"+std::to_string(zh.empty()?0:zh.front().bornWall)+",\"ended\":"+std::to_string(zh.empty()?0:zh.front().endedWall)+"}");
+
+    // 8. previousLoopPass inherits already completed passes. A looping Dance_Intro
+    // fades after one wrap; its loop=false hideflash must not fire a second time
+    // during the fade merely because it is now the previous clip.
+    eng.loadForm("Light");eng.animator.setClip(eng.animator.findClip("Dance_Intro"),true,0,true,0x0bbb0d85u);render();advanceTo(2.9);
+    auto h0=history(0x9dfb7923u);size_t before=h0.size();bool onceBefore=eng.animator.loopsCompleted>=1&&before==1;
+    eng.animator.setClip("Idle1",true,2.0,true);render();advanceTo(4.95);
+    auto h1=history(0x9dfb7923u);bool noRefire=h1.size()==1&&alive(0x9dfb7923u).empty();
+    check("fading_previous_keeps_loopfalse_first_pass_only",onceBefore&&noRefire,"{\"loops\":"+std::to_string(eng.animator.loopsCompleted)+",\"instancesBeforeFade\":"+std::to_string(before)+",\"instancesAfterFade\":"+std::to_string(h1.size())+",\"aliveAfterFade\":"+std::to_string(alive(0x9dfb7923u).size())+"}");
+
+    std::ostringstream out;out<<"{\"schema\":1,\"kind\":\"lux-native-event-instances-selftest\",\"passed\":"<<(pass?"true":"false")<<",\"runtime\":\"R46\",\"cases\":["<<cases.str()<<"]}\n";
+    writeText(outDir/"runtime-event-instances-selftest.json",out.str());std::cout<<out.str();
+    return pass?0:23;
+}
+
 // Native borderless transparent desktop window: DirectComposition + premultiplied
 // DXGI flip-model swap chain. The Electron process no longer hosts a WebGL/2D
 // visual stage; it launches this D3D12/DXR window instead.
@@ -2050,7 +2160,7 @@ static int cmdWindow(const Cli& a) {
     std::ofstream frameTrace;
     if(a.has("frame-trace")){
         frameTrace.open(a.get("frame-trace"));
-        frameTrace << "frame,time,clip,angryR,cameraZoom,pixelsPerUnit,finished,anchorX,anchorY,rootY,pelvisY,epochMs,windowX,windowY,windowW,windowH,animSpeed,previousSpeed,facingYaw,footLScreenX,footLScreenY,footRScreenX,footRScreenY,soleLScreenX,soleLScreenY,soleRScreenX,soleRScreenY,soleLWorldY,soleRWorldY,ghostDraws,ghostFrame,toeLScreenX,toeLScreenY,toeRScreenX,toeRScreenY,toeLWorldY,toeRWorldY,additiveWeight,additiveSkirtDeg\n";
+        frameTrace << "frame,time,clip,angryR,cameraZoom,pixelsPerUnit,finished,anchorX,anchorY,rootY,pelvisY,epochMs,windowX,windowY,windowW,windowH,animSpeed,previousSpeed,facingYaw,footLScreenX,footLScreenY,footRScreenX,footRScreenY,soleLScreenX,soleLScreenY,soleRScreenX,soleRScreenY,soleLWorldY,soleRWorldY,ghostDraws,ghostFrame,toeLScreenX,toeLScreenY,toeRScreenX,toeRScreenY,toeLWorldY,toeRWorldY,additiveWeight,additiveSkirtDeg,actorRootAnchored,ghostLocalZ,ghostWorldZ,fadeDuration,fadeElapsed,blendWeight,previousClip,weaponHandGap\n";
     }
     SetWindowTextW(win.hwnd, (L"Elementalist Lux - " + std::wstring(form.begin(), form.end()) + L" - D3D12 / DXR").c_str());
     double seconds = a.getf("seconds", 0.0f);
@@ -2079,6 +2189,7 @@ static int cmdWindow(const Cli& a) {
         }).detach();
     }
     int actionFrames=0,peakActionFx=0,peakMounts=0;
+    int peakEventAlive=0,eventActiveFrames=0,peakEventRendered=0;
     int danceGhostFrames=0,maxDanceGhostFrames=0,maxDanceGhostDraws=0;
     std::string nextPhase;
     bool returnToIdle=angryR && !eng.animator.loop;
@@ -2104,13 +2215,25 @@ static int cmdWindow(const Cli& a) {
         return true;
     };
     auto transitionToIdle=[&](){
-        locomotionActive=false;eng.animator.setSpeed(1.0);
+        // R39: action completion/idle uses original graph cross-fade (missing
+        // Dance_Loop→Idle1 entry => default linear0.2s). R22's hard freeze is
+        // retained only for locomotion arrival, where root/stride cadence is
+        // intentionally locked instead of cross-fading run into a stationary
+        // pose (and where the original graph would have inserted Idle_In).
+        const bool fromLocomotion=locomotionActive;
+        locomotionActive=false;
         // R22: Idle_In is a 7.43s authored expressive idle performance, not
         // a stop transition. Return to calm, lower-body-stabilized Idle1.
         // Freeze the outgoing pose during the short blend so old run cadence
         // cannot keep dragging her feet after the window has stopped.
-        if(clip=="Idle1")return;
-        if(setClipByName("Idle1")){eng.animator.previousClip=-1;eng.animator.previousSpeed=0.0;eng.animator.fadeDuration=0.0;eng.animator.fadeElapsed=0.0;returnToIdle=false;}
+        if(clip=="Idle1"){eng.animator.setSpeed(1.0);return;}
+        if(setClipByName("Idle1")){
+            // Set the incoming speed only after setClip snapshotted previousSpeed
+            // for the outgoing gait clip. Fade elapsed itself uses the new speed.
+            eng.animator.setSpeed(1.0);
+            if(fromLocomotion){eng.animator.previousClip=-1;eng.animator.previousSpeed=0.0;eng.animator.fadeDuration=0.0;eng.animator.fadeElapsed=0.0;}
+            returnToIdle=false;
+        }
     };
     auto normalizeDeg=[](float x){x=std::fmod(x,360.f);return x<0?x+360.f:x;};
     auto faceAngryUltimateAtScreen=[&](){
@@ -2124,7 +2247,14 @@ static int cmdWindow(const Cli& a) {
         const float target=normalizeDeg(requested);float delta=target-facingDeg;
         while(delta>180.f)delta-=360.f;while(delta<-180.f)delta+=360.f;
         const std::string layer=delta<0?"TurnL":"TurnR";const int idx=eng.animator.findClip(layer);
-        if(std::abs(delta)<=3.f||idx<0){turnActive=false;facingDeg=target;eng.animator.additiveClip=-1;eng.animator.additiveWeight=0.f;return;}
+        if(std::abs(delta)<=3.f||idx<0){
+            // A trivial turn is cancelled immediately. Tell the owner so its
+            // input-gating state (turnGazeActive) cannot remain stuck forever.
+            const int cancelledFrames=turnActive?std::max(0,turnFrames-turnFramesAtStart):0;
+            turnActive=false;facingDeg=target;eng.animator.additiveClip=-1;eng.animator.additiveWeight=0.f;
+            std::cout<<"{\"kind\":\"lux-native-turn-complete\",\"direction\":\"none\",\"additiveClip\":\"\",\"facing\":"<<facingDeg<<",\"frames\":"<<cancelledFrames<<",\"cancelled\":true}"<<std::endl;
+            return;
+        }
         turnFrom=facingDeg;turnTarget=target;turnDelta=delta;turnDirection=delta<0?-1:1;turnClipName=layer;
         turnElapsed=0.;turnDuration=std::max(0.466667,0.466667*std::abs(delta)/90.0);
         // R36: play the short cloth-follow-through clip once, time-scaled to the
@@ -2150,7 +2280,12 @@ static int cmdWindow(const Cli& a) {
         if(target==form&&!transformPending)return false;
         if(transformPending&&target==transformTarget)return true;
         const std::string from=form;
-        if(turnActive){facingDeg=turnTarget;turnActive=false;eng.animator.additiveClip=-1;eng.animator.additiveWeight=0.f;}
+        if(turnActive){
+            // Form change interrupts the turn. Close the gesture explicitly;
+            // otherwise desktop gaze gating never receives turn-complete.
+            std::cout<<"{\"kind\":\"lux-native-turn-complete\",\"direction\":\""<<(turnDirection<0?"left":"right")<<"\",\"additiveClip\":\""<<jsonEscape(turnClipName)<<"\",\"facing\":"<<turnTarget<<",\"frames\":"<<std::max(0,turnFrames-turnFramesAtStart)<<",\"cancelled\":true}"<<std::endl;
+            facingDeg=turnTarget;turnActive=false;eng.animator.additiveClip=-1;eng.animator.additiveWeight=0.f;
+        }
         try{
             // Client-correct arrival: the target form's own original GLB enter
             // clip is played on the target form's own rig. The old raw Light
@@ -2243,13 +2378,16 @@ static int cmdWindow(const Cli& a) {
                     }
                 }
             } else if (cmd.rfind("clip ", 0) == 0) {
-                locomotionActive=false;eng.animator.setSpeed(1.0);
+                locomotionActive=false;
                 if(isAngryR(cmd.substr(5))){
                     if(setClipByName("Spell4")){angryR=true;returnToIdle=true;faceAngryUltimateAtScreen();}
                 }else setClipByName(cmd.substr(5));
+                // Do this after selection: setClip snapshots the outgoing clip's
+                // previousSpeed. Actions start in their normal 1x cadence.
+                eng.animator.setSpeed(1.0);
             } else if (cmd.rfind("action ", 0) == 0) {
                 std::string act = cmd.substr(7);
-                locomotionActive=false;eng.animator.setSpeed(1.0);
+                locomotionActive=false;
                 const std::map<std::string,std::string> aliases={
                     {"idle","Idle1"},{"spell","Spell1"},{"castQ","Spell1"},{"castW","Spell2"},
                     {"castE","Spell3"},{"castR","Spell4"},{"attack","Attack1"},{"q","Spell1"},
@@ -2280,6 +2418,7 @@ static int cmdWindow(const Cli& a) {
                         returnToIdle=!eng.animator.loop && n.find("Death")==std::string::npos;
                     }
                 }
+                eng.animator.setSpeed(1.0);
             } else if (cmd.rfind("vfx ", 0) == 0) {
                 try { auto spec=cmd.substr(4); fxList=resolveVfx(eng,profile,spec); vfxSpec=spec; } catch (const std::exception& e) { std::cerr << "vfx switch failed: " << e.what() << "\n"; }
             } else if (cmd=="reading-state") reportReading=true;
@@ -2301,6 +2440,7 @@ static int cmdWindow(const Cli& a) {
             if(isReading(clip)||readBlend>0)readingClock+=dt;
             auto& anim=eng.animator;
             const double remaining=anim.duration()-anim.currentTime;
+            const double outgoingSpeed=anim.speed;
             anim.update(dt);
             if(turnActive){
                 turnElapsed+=dt;const double u=std::clamp(turnElapsed/turnDuration,0.,1.),e=u*u*(3.-2.*u);
@@ -2319,16 +2459,34 @@ static int cmdWindow(const Cli& a) {
                 }
             }
             if(transformPending&&anim.finished){
-                finishTransformNow();anim.update(std::max(0.,dt-remaining));
+                const double wallToEnd=remaining/std::max(1e-9,std::abs(outgoingSpeed));
+                finishTransformNow();anim.update(std::max(0.,dt-wallToEnd));
             }else if(anim.finished && (!nextPhase.empty()||returnToIdle)){
                 const auto next=nextPhase.empty()?std::string("Idle1"):nextPhase;
                 if(setClipByName(next)){
-                    if(next=="Idle1"){eng.animator.previousClip=-1;eng.animator.previousSpeed=0.0;eng.animator.fadeDuration=0.0;eng.animator.fadeElapsed=0.0;returnToIdle=false;}
+                    if(next=="Idle1"&&locomotionActive){eng.animator.previousClip=-1;eng.animator.previousSpeed=0.0;eng.animator.fadeDuration=0.0;eng.animator.fadeElapsed=0.0;returnToIdle=false;}
                     else returnToIdle=!anim.loop && (next.find("Recall_Exit")==0||next=="Run_Homeguard_IN");
-                    anim.update(std::max(0.,dt-remaining));
+                    // `remaining` is animation seconds; the frame budget is wall
+                    // seconds. At gait rate != 1 they differ by the outgoing speed.
+                    const double wallToEnd=remaining/std::max(1e-9,std::abs(outgoingSpeed));
+                    anim.update(std::max(0.,dt-wallToEnd));
                 }
             }
         }
+        // R45 drain original SoundEventData cues. Serial identifies the fired
+        // instance so a kill=true or a loop-boundary restart stops exactly the
+        // WebAudio node that this event created. Raw PCM never crosses IPC.
+        for(const auto& sc:eng.animator.soundCues){
+            if(sc.play){
+                std::cout<<"{\"kind\":\"lux-native-sfx\",\"action\":\"play\",\"serial\":"<<sc.serial
+                         <<",\"form\":\""<<jsonEscape(form)<<"\",\"event\":"<<sc.eventId
+                         <<",\"track\":"<<sc.trackHash<<",\"clip\":"<<sc.clip
+                         <<",\"clipName\":\""<<jsonEscape(eng.model.clipName(sc.clip))<<"\"}"<<std::endl;
+            }else{
+                std::cout<<"{\"kind\":\"lux-native-sfx\",\"action\":\"stop\",\"serial\":"<<sc.serial<<"}"<<std::endl;
+            }
+        }
+        eng.animator.soundCues.clear();
         eng.animator.events.clear();
         RenderFrameDesc rd; rd.vfxEnabled=!fxList.empty(); rd.vfxFx=&fxList;
         rd.angryR=angryR;
@@ -2344,6 +2502,7 @@ static int cmdWindow(const Cli& a) {
         rd.vfxGain=gain;rd.vfxSoftness=softness;
         rd.clientEvents=a.get("client-events","1")!="0";
         rd.portrait=a.get("portrait","1")!="0";rd.statefulVfx=a.get("stateful","1")!="0";
+        rd.eventInstances=true; // R46 original event instance state machine
         rd.showcase=a.get("showcase",vfxSpec=="mounted"?"1":"0")!="0";
         rd.childEffects=a.get("children","1")!="0";
         rd.frameCharacter=a.get("fit","1")!="0";
@@ -2390,6 +2549,9 @@ static int cmdWindow(const Cli& a) {
         if(eng.lastStats.spellSystems)++spellFrames;
         peakChildren=std::max(peakChildren,eng.lastStats.childSystems);
         peakActionFx=std::max(peakActionFx,eng.lastStats.actionFx);peakMounts=std::max(peakMounts,eng.lastStats.mountInstances);
+        peakEventAlive=std::max(peakEventAlive,eng.lastStats.eventAlive);
+        peakEventRendered=std::max(peakEventRendered,eng.lastStats.eventRendered);
+        if(eng.lastStats.eventAlive>0)++eventActiveFrames;
         if(frameTrace){
             RECT liveRect{};GetWindowRect(win.hwnd,&liveRect);
             frameTrace << frames << ',' << eng.animator.currentTime << ','
@@ -2406,7 +2568,7 @@ static int cmdWindow(const Cli& a) {
                        << eng.lastStats.danceGhostDraws << ',' << eng.lastStats.danceGhostFrames << ','
                        << eng.lastStats.toeLScreenPx[0] << ',' << eng.lastStats.toeLScreenPx[1] << ','
                        << eng.lastStats.toeRScreenPx[0] << ',' << eng.lastStats.toeRScreenPx[1] << ','
-                       << eng.lastStats.toeL[1] << ',' << eng.lastStats.toeR[1] << ',' << eng.animator.diagnosticAdditiveWeight << ',' << eng.animator.diagnosticAdditiveAngleDeg << '\n';
+                       << eng.lastStats.toeL[1] << ',' << eng.lastStats.toeR[1] << ',' << eng.animator.diagnosticAdditiveWeight << ',' << eng.animator.diagnosticAdditiveAngleDeg << ',' << (eng.lastStats.actorRootAnchored?1:0) << ',' << eng.lastStats.danceGhostLocalZ << ',' << eng.lastStats.danceGhostWorldZ << ',' << eng.animator.fadeDuration << ',' << eng.animator.fadeElapsed << ',' << eng.animator.blendWeight() << ',' << (eng.animator.previousClip>=0?eng.model.clipName(eng.animator.previousClip):"none") << ',' << eng.lastStats.weaponHandGap << '\n';
             frameTrace.flush();
         }
         if (!win.presentFrame()) throw std::runtime_error("present failed: " + win.error);
@@ -2451,7 +2613,13 @@ static int cmdWindow(const Cli& a) {
        << ",\"finalZoom\":" << eng.lastStats.cameraZoom << ",\"angryFrames\":" << angryFrames
        << ",\"spellFrames\":" << spellFrames << ",\"peakChildren\":" << peakChildren
        << ",\"pausedSeconds\":" << pausedSeconds << ",\"mountClock\":" << clock
-       << ",\"actionFrames\":" << actionFrames << ",\"peakActionFx\":" << peakActionFx << ",\"peakMounts\":" << peakMounts
+        << ",\"actionFrames\":" << actionFrames << ",\"peakActionFx\":" << peakActionFx << ",\"peakMounts\":" << peakMounts
+        << ",\"peakEventAlive\":" << peakEventAlive << ",\"eventActiveFrames\":" << eventActiveFrames << ",\"peakEventRendered\":" << peakEventRendered
+        << ",\"eventRuntime\":{\"starts\":" << eng.eventRuntimeStats.starts << ",\"endFrameStops\":" << eng.eventRuntimeStats.endFrameStops
+        << ",\"loopStops\":" << eng.eventRuntimeStats.loopStops << ",\"clipStops\":" << eng.eventRuntimeStats.clipStops
+        << ",\"naturalEnds\":" << eng.eventRuntimeStats.naturalEnds << ",\"unresolvedStarts\":" << eng.eventRuntimeStats.unresolvedStarts
+        << ",\"visibilityStarts\":" << eng.eventRuntimeStats.visibilityStarts << ",\"instancesCompiled\":" << eng.eventRuntimeStats.instancesCompiled
+        << ",\"visibilityMask\":" << eng.eventRuntimeStats.visibilityMask << "}"
        << ",\"playOrbFrames\":" << playOrbFrames << ",\"peakPlayOrbDraws\":" << peakPlayOrbDraws
        << ",\"framesPresented\":" << win.framesPresented << ",\"framesRendered\":" << frames << ",\"elapsedMs\":" << totalMs
        << ",\"avgFrameMs\":" << (frames ? frameMsSum / frames : 0.0) << ",\"fps\":" << (totalMs > 0 ? frames * 1000.0 / totalMs : 0.0)
@@ -2476,6 +2644,7 @@ int main(int argc, char** argv) {
         if (a.has("capture")) return cmdCapture(a);
         if (a.has("selftest-parity")) return cmdSelftestParity(a);
         if (a.has("selftest-anim")) return cmdSelftestAnim(a);
+        if (a.has("selftest-event-instances")) return cmdSelftestEventInstances(a);
         if (a.has("selftest-vfx")) return cmdSelftestVfx(a);
         if (a.has("selftest-motion")) return cmdSelftestMotion(a);
         if (a.has("selftest-probability")) return cmdSelftestProbability(a);

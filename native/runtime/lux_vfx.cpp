@@ -814,11 +814,13 @@ CompiledVfx compileSystem(const VfxPack& pack, uint32_t fxIndex, float time,
                 // the primary body. Preserve the raw offset for the renderer.
                 r.ghost = pack.fxName(fxIndex)=="dance_avatar" && (e.location[0]!=0.f||e.location[1]!=0.f||e.location[2]!=0.f);
             if(r.ghost){
-                // Raw League coordinates use negative Z as the character's
-                // forward/front axis; native model world is +Z toward camera.
-                // Convert the authored dancer location instead of guessing
-                // depth/layer order.
-                r.ghostOffset[0]=e.location[0]*U;r.ghostOffset[1]=e.location[1]*U;r.ghostOffset[2]=-e.location[2]*U;
+                // R38: lolmodelviewer confirms both spectral dancers are
+                // BEHIND Lux. The authored raw locations are (+/-70,0,-75).
+                // Native character space uses negative Z behind (toward +Z
+                // is in front of the model); do not flip these avatar
+                // locations. Earlier R24 generic-handness flip moved both in
+                // front. Keep x lateral, y up, z authored: both at local -Z.
+                r.ghostOffset[0]=e.location[0]*U;r.ghostOffset[1]=e.location[1]*U;r.ghostOffset[2]=e.location[2]*U;
             }
                 r.color[0] = clamp01(cc.x * e.birth[0]); r.color[1] = clamp01(cc.y * e.birth[1]);
                 r.color[2] = clamp01(cc.z * e.birth[2]); r.color[3] = clamp01(cc.w * e.birth[3]);

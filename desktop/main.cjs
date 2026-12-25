@@ -20,9 +20,12 @@ const {chooseCuriousTarget}=require('./curiosity.cjs')
 const {snapshotDesktop,detectNewFiles,signatureChanged,readFileForUnderstanding,fallbackSummary}=require('./file-interest.cjs')
 const {isExternalFullscreen}=require('./visibility.cjs')
 const {normalizeOcr,clipForScreen,fallbackScreenSummary,externalWindowObservation,facingForWindow,chooseCaptureSource}=require('./screen-interest.cjs')
+const {MusicPresence,cleanApp}=require('./music-monitor.cjs')
 const voiceSamples=require('./speech/references.json')
 
 if (app && typeof app.disableHardwareAcceleration === 'function') app.disableHardwareAcceleration()
+// The companion plays short original graph SFX without a preceding page gesture.
+if(app&&typeof app.commandLine?.appendSwitch==='function')app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required')
 if(app&&process.env.LUX_USER_DATA){try{mkdirSync(process.env.LUX_USER_DATA,{recursive:true});app.setPath('userData',process.env.LUX_USER_DATA)}catch{}}
 const FORMS = ['Light','Magma','Dark','Nature','Fire','Mystic','Storm','Water','Ice','Air']
 const hosted = process.env.LUX_PARENT === 'dsh'
@@ -38,8 +41,25 @@ let nativeMotionClock=null
 let curiosityTimer=null,curiosityBusy=false,curiosityCount=0,lastCuriosity=null,observeSeq=0,observeWaiters=new Map()
 let autonomySetting=true,harnessTaskActive=false,harnessTaskReading=false,luxHiddenForFullscreen=false,fullscreenBusy=false,fullscreenTimer=null,lastFullscreenCheck=null
 let lastExternalWindow=null,screenLookBusy=false,lastScreenLook=null,screenGazeHoldUntil=0
+let musicDanceSetting=true,musicMonitor=null,musicMonitorRestart=null,musicMonitorErrors=0,musicWatchdog=null,lastMusicPresence={state:'idle',playing:false,holding:false,qualifying:false,app:null,sustainedMs:0},lastMusicDanceInfo=null,musicDanceActive=false,musicDanceSuppressed=false,lastMusicSnapshotAt=0
+const musicMs=(name,fallback)=>{const n=Number(process.env[name]);return Number.isFinite(n)&&n>=0?n:fallback}
+const musicTracker=new MusicPresence({requiredMs:Math.min(60000,musicMs('LUX_MUSIC_REQUIRED_MS',1800)),releaseGraceMs:Math.min(600000,musicMs('LUX_MUSIC_RELEASE_MS',3000)),maxObservationGapMs:Math.max(5000,musicPollMs()*3+1000)} )
+// R45 original Skin7 SoundEventData audio pack. Only metadata (names, numeric
+// ids and whitelisted Opus filenames) is read here; the overlay decodes the
+// whitelisted local files in its WebAudio graph and native animation time
+// decides when each original graph event starts/stops.
+const graphSfxDir=join(root,'native','assets','sfx')
+let graphSfxLookup=null,graphSfxManifest=null,graphSfxFiles=new Set(),graphSfxError='',pendingSfx=[]
+try{
+  graphSfxLookup=JSON.parse(readFileSync(join(graphSfxDir,'lookup.json'),'utf8'))
+  graphSfxManifest=JSON.parse(readFileSync(join(graphSfxDir,'manifest.json'),'utf8'))
+  for(const event of graphSfxManifest.events||[])for(const variant of event.variants||[])if(typeof variant.file==='string')graphSfxFiles.add(variant.file)
+}catch(err){graphSfxError=String(err?.message||err).slice(0,240)}
+let graphSfxSetting=true,graphSfxSeq=0
+function graphSfxBaseAllowed(){return process.env.LUX_NO_GRAPH_SFX!=='1'&&(process.env.LUX_UI_TEST_HIDDEN!=='1'||process.env.LUX_GRAPH_SFX_TEST==='1')}
+function graphSfxEnabled(){return graphSfxBaseAllowed()&&graphSfxSetting}
 let fileWatchTimer=null,fileBaseline=null,pendingDesktopFiles=new Map(),desktopReadQueue=[],desktopReadBusy=false,desktopReadTimer=null,lastDesktopFile=null
-let dragSession=null,actionTimer=null,walkTimer=null,phaseTimer=null,idleReturnTimer=null,savedPosition=null,lastSpeechState={value:'idle'},lastUiAction=''
+let dragSession=null,actionTimer=null,walkTimer=null,phaseTimer=null,idleReturnTimer=null,savedPosition=null,lastSpeechState={value:'idle'},lastUiAction='',personaSeq=0
 let motion=null,manualZoom=100,lastMotionReport=null,transforming=false,lastTransform=null
 let facingDeg=0,autonomyTimer=null,autonomyActions=0,lastAutonomy=null
 let turnGazeActive=false
@@ -142,7 +162,7 @@ function applyOverlayShape(raw){
     return true
   }catch(err){diagnostic('overlay-shape-error',{message:String(err?.stack||err)});return false}
 }
-function overlayState(extra={}){return {type:'state',form,clip,speech:lastSpeechState,model:modelState,gait:motion?.gait||null,moving:Boolean(motion),facingDeg,transforming,autonomy:autonomyEnabled(),autonomySetting,curiosity:curiosityEnabled(),minimizedForFullscreen:luxHiddenForFullscreen,proactive:proactiveEnabled,proactiveBusy,proactiveCount,panelOpen,pointerInteractive,layout:layoutSnapshot(),shape:overlayShape,overlayShapeCheck:lastOverlayShapeCheck,...extra}}
+function overlayState(extra={}){return {type:'state',form,clip,speech:lastSpeechState,model:modelState,gait:motion?.gait||null,moving:Boolean(motion),facingDeg,transforming,autonomy:autonomyEnabled(),autonomySetting,curiosity:curiosityEnabled(),minimizedForFullscreen:luxHiddenForFullscreen,proactive:proactiveEnabled,proactiveBusy,proactiveCount,musicDance:{enabled:Boolean(musicDanceEnabled()),setting:musicDanceSetting,active:musicDanceActive,phase:lastMusicPresence.state,app:lastMusicPresence.app||'',qualifying:Boolean(lastMusicPresence.qualifying)},graphSfx:{enabled:Boolean(graphSfxEnabled()),setting:graphSfxSetting,available:graphSfxFiles.size,catalogReady:Boolean(graphSfxLookup),error:graphSfxError||undefined},panelOpen,pointerInteractive,layout:layoutSnapshot(),shape:overlayShape,overlayShapeCheck:lastOverlayShapeCheck,...extra}}
 function pushState(extra={}){sendOverlay(overlayState(extra))}
 function reportOverlay(extra={}){
   report({kind:'overlay-state',visible:Boolean(overlay&&!overlay.isDestroyed()&&overlay.isVisible()),ready:overlayReady,error:overlayLoadError||undefined,overlayHwnd,bounds:overlayBox?{...overlayBox}:overlay&&!overlay.isDestroyed()?overlay.getBounds():null,native:nativeInfo?{hwnd:nativeInfo.hwnd,x:nativeInfo.x,y:nativeInfo.y}:null,form,clip,speech:lastSpeechState.value,lastAction:lastUiAction,facingDeg,transforming,pointerInteractive,autonomy:autonomyEnabled(),autonomySetting,curiosity:curiosityEnabled(),minimizedForFullscreen:luxHiddenForFullscreen,proactive:proactiveEnabled,proactiveBusy,proactiveCount,lastProactive:lastProactiveInfo,layout:nativeLayout,overlayBoundsCheck:lastOverlayBoundsCheck||undefined,shape:overlayShape,overlayShapeCheck:lastOverlayShapeCheck||undefined,...extra})
@@ -509,9 +529,9 @@ if (process.env.LUX_NATIVE_TRACE) args.push('--frame-trace', process.env.LUX_NAT
         pushState()
         reportOverlay({event:'form'})
       } else if (msg.kind === 'lux-native-transform-start') {
-        transforming=true;lastTransform={from:msg.from,target:msg.target,form:msg.target,clip:msg.clip,vfx:msg.vfx,startedAt:Date.now(),phase:'transforming'};diagnostic('transform-start',lastTransform);report({kind:'transform-start',...lastTransform});reportOverlay({event:'transform-start',...lastTransform});pushState()
+        transforming=true;turnGazeActive=false;lastTransform={from:msg.from,target:msg.target,form:msg.target,clip:msg.clip,vfx:msg.vfx,startedAt:Date.now(),phase:'transforming'};diagnostic('transform-start',lastTransform);report({kind:'transform-start',...lastTransform});reportOverlay({event:'transform-start',...lastTransform});pushState();playTransformGraphSfx(msg.target)
       } else if (msg.kind === 'lux-native-transform-complete' && FORMS.includes(msg.form)) {
-        transforming=false;form=msg.form;clip='Idle1';lastTransform={...lastTransform,target:msg.form,form:msg.form,phase:'complete',durationMs:lastTransform?.startedAt?Date.now()-lastTransform.startedAt:undefined};diagnostic('transform-complete',lastTransform);report({kind:'transform-complete',...lastTransform});report({kind:'form',value:form,phase:'transformed'});reportOverlay({event:'transform-complete',...lastTransform});pushState()
+        transforming=false;turnGazeActive=false;form=msg.form;clip='Idle1';lastTransform={...lastTransform,target:msg.form,form:msg.form,phase:'complete',durationMs:lastTransform?.startedAt?Date.now()-lastTransform.startedAt:undefined};diagnostic('transform-complete',lastTransform);report({kind:'transform-complete',...lastTransform});report({kind:'form',value:form,phase:'transformed'});reportOverlay({event:'transform-complete',...lastTransform});pushState()
         } else if (msg.kind === 'lux-native-face-instant') {
           facingDeg=((Number(msg.facing)||0)%360+360)%360;turnGazeActive=false
           report({kind:'facing',degrees:facingDeg,autonomous:false,reason:msg.reason||'instant-facing'});reportOverlay({event:'facing',degrees:facingDeg,reason:msg.reason||'instant-facing'});pushState()
@@ -521,6 +541,8 @@ if (process.env.LUX_NATIVE_TRACE) args.push('--frame-trace', process.env.LUX_NAT
         } else if (msg.kind === 'lux-native-turn-complete') {
           turnGazeActive=false
         report({kind:'turn-complete',direction:msg.direction,additiveClip:msg.additiveClip,nativeTurnFrames:msg.frames,facingDeg:msg.facing});diagnostic('turn-complete',msg);pushState()
+      } else if (msg.kind === 'lux-native-sfx') {
+        routeNativeGraphSfx(msg)
       } else if (msg.kind === 'lux-native-motion-clock') {
         const nativeTime=Number(msg.time),speed=Number(msg.speed),period=nativeMotionClock?.period
         let unwrapped=nativeTime,wrap=0
@@ -575,6 +597,7 @@ function shutdown (reason='shutdown',notifyHost=true) {
   quitting = true
   clearAutonomy()
   clearProactive()
+  stopMusicMonitor('shutdown');musicDanceActive=false;musicDanceSuppressed=false
   clearCuriosity();if(fullscreenTimer){clearTimeout(fullscreenTimer);fullscreenTimer=null}if(fileWatchTimer){clearInterval(fileWatchTimer);fileWatchTimer=null}if(desktopReadTimer){clearTimeout(desktopReadTimer);desktopReadTimer=null}
   stopAudio();speech.stop();try{persona.stop()}catch{}
   clearTimeout(actionTimer);actionTimer=null;clearMotionTimers();clearTimeout(idleReturnTimer);idleReturnTimer=null;dragSession=null;motion=null
@@ -608,6 +631,159 @@ function setAutonomy(enabled,origin='ui'){
   if(autonomySetting)scheduleAutonomy(autonomyDelay())
   report({kind:'autonomy-setting',enabled:autonomySetting,origin,persisted:true,curiosityStillAllowed:curiosityEnabled()});pushState();reportOverlay({event:'autonomy-setting',enabled:autonomySetting});return true
 }
+function musicDanceSettingFile(){return app?join(app.getPath('userData'),'music-dance-setting.json'):null}
+function musicDanceBaseAllowed(){return process.env.LUX_NO_MUSIC_DANCE!=='1'&&(process.env.LUX_NO_AUTONOMY!=='1'||process.env.LUX_MUSIC_TEST_FORCE==='1')}
+function musicDanceEnabled(){return musicDanceBaseAllowed()&&musicDanceSetting}
+function loadMusicDanceSetting(){try{const p=JSON.parse(readFileSync(musicDanceSettingFile(),'utf8'));if(typeof p.enabled==='boolean'&&musicDanceBaseAllowed())musicDanceSetting=p.enabled}catch{}}
+function saveMusicDanceSetting(){try{const f=musicDanceSettingFile();if(f){mkdirSync(dirname(f),{recursive:true});writeFileSync(f,JSON.stringify({enabled:musicDanceSetting}))}}catch{}}
+function musicPollMs(){const n=Number(process.env.LUX_MUSIC_POLL_MS);return Number.isFinite(n)&&n>=250?Math.min(10000,Math.round(n)):1500}
+function musicMonitorStatus(){return {enabled:Boolean(musicDanceEnabled()),setting:musicDanceSetting,source:musicMonitor?'windows-smtc':process.env.LUX_MUSIC_TEST_FEED==='1'?'injected-test':'stopped',pollMs:musicPollMs(),errors:musicMonitorErrors}}
+function stopMusicMonitor(reason='disabled'){
+  if(musicMonitorRestart){clearTimeout(musicMonitorRestart);musicMonitorRestart=null}
+  if(musicWatchdog){clearInterval(musicWatchdog);musicWatchdog=null}
+  const p=musicMonitor;musicMonitor=null
+  if(p){try{p.__luxMusicExpectedExit=true;p.kill()}catch{}}
+  diagnostic('music-monitor-stop',{reason,hadProcess:Boolean(p)})
+}
+function startMusicMonitor(){
+  if(!musicDanceEnabled()||quitting||musicMonitor||musicMonitorRestart)return false
+  if(process.env.LUX_MUSIC_TEST_FEED==='1'){
+    musicTracker.reset();lastMusicPresence=musicTracker.status();report({kind:'music-monitor',phase:'ready',source:'injected-test',pollMs:musicPollMs(),audioCaptured:false});return true
+  }
+  const script=join(__dirname,'music-windows.ps1')
+  let p
+  try{p=spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',script,'-PollMs',String(musicPollMs())],{windowsHide:true,stdio:['ignore','pipe','pipe']})}
+  catch(err){report({kind:'music-monitor',phase:'error',error:String(err?.message||err).slice(0,180)});return false}
+  musicMonitor=p;let buf='',errText=''
+  lastMusicSnapshotAt=Date.now()
+  // Stdout silence is a fault even when the PowerShell/WinRT helper stays alive.
+  // Without this, one stuck RequestAsync/PlaybackInfo call would keep a stale
+  // "qualified" state and let the native Dance_Loop run forever.
+  const staleLimitMs=Math.max(6000,musicPollMs()*3+1500)
+  musicWatchdog=setInterval(()=>{
+    if(p!==musicMonitor||quitting)return
+    const staleMs=Date.now()-lastMusicSnapshotAt
+    if(staleMs<=staleLimitMs)return
+    musicMonitorErrors++
+    report({kind:'music-monitor',phase:'error',error:'media-session snapshot watchdog timeout',staleMs,limitMs:staleLimitMs,policy:'stop-dance-and-restart'})
+    stopMusicMonitor('snapshot-watchdog')
+    stopMusicDance('monitor-stalled',true,false)
+    musicTracker.reset();lastMusicPresence=musicTracker.status();pushState()
+    if(!quitting&&musicDanceEnabled())musicMonitorRestart=setTimeout(()=>{musicMonitorRestart=null;if(!quitting&&musicDanceEnabled())startMusicMonitor()},1800)
+  },Math.max(500,Math.min(2000,Math.floor(staleLimitMs/3))))
+  p.stdout.setEncoding('utf8');p.stderr.setEncoding('utf8')
+  p.stdout.on('data',chunk=>{
+    if(p!==musicMonitor)return
+    buf+=chunk
+    if(buf.length>131072){musicMonitorErrors++;report({kind:'music-monitor',phase:'error',error:'media session probe output exceeded cap'});try{p.kill()}catch{};buf='';return}
+    let i
+    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;try{ingestMusicSnapshot(JSON.parse(line),Date.now())}catch(err){musicMonitorErrors++;if(musicMonitorErrors<=3)report({kind:'music-monitor',phase:'parse-error',error:String(err?.message||err).slice(0,120)})}}
+  })
+  p.stderr.on('data',d=>{errText=(errText+String(d)).slice(-700)})
+  p.once('error',err=>{musicMonitorErrors++;report({kind:'music-monitor',phase:'error',error:String(err?.message||err).slice(0,180)})})
+  p.once('exit',(code,signal)=>{
+    if(p!==musicMonitor)return
+    musicMonitor=null
+    if(p.__luxMusicExpectedExit||quitting||!musicDanceEnabled())return
+    musicMonitorErrors++;report({kind:'music-monitor',phase:'error',code:code??null,signal:signal||null,error:errText.trim().slice(-200)||'Windows media session probe exited'});diagnostic('music-monitor-exit',{code,signal})
+    musicMonitorRestart=setTimeout(()=>{musicMonitorRestart=null;if(!quitting&&musicDanceEnabled())startMusicMonitor()},1800)
+  })
+  report({kind:'music-monitor',phase:'started',source:'windows-smtc',pollMs:musicPollMs(),audioCaptured:false,reads:'app id + PlaybackStatus only'});diagnostic('music-monitor-start',{pollMs:musicPollMs()});return true
+}
+function releaseMusicDanceForUser(reason,stopNative=true){
+  if(!musicDanceActive)return false
+  // A user takeover must end both halves of the ownership state: the host flag
+  // and the native looping Dance. If the new user command is later rejected,
+  // the old automatic loop must not be left running without an owner. Callers
+  // that are about to send a replacement native command may pass stopNative=false
+  // to avoid an extra Idle round-trip in the 0.2s blend chain.
+  return stopMusicDance(reason,stopNative,true)
+}
+function stopMusicDance(reason='playback-ended',stopNative=true,suppressForPlayback=false){
+  if(!musicDanceActive)return false
+  musicDanceActive=false;if(suppressForPlayback)musicDanceSuppressed=true
+  lastMusicDanceInfo={phase:'stopped',reason,stoppedAt:Date.now(),app:lastMusicPresence.app||null,suppressedForPlayback:Boolean(suppressForPlayback),userControl:Boolean(suppressForPlayback)}
+  report({kind:'music-dance',phase:'stopped',reason,app:lastMusicPresence.app||null,suppressedForPlayback:Boolean(suppressForPlayback),userControl:Boolean(suppressForPlayback)});diagnostic('music-dance-stop',lastMusicDanceInfo)
+  if(stopNative&&child&&!quitting&&clip==='Dance')finishTimedAction()
+  pushState();return true
+}
+function musicDanceEligible(){
+  return Boolean(musicDanceEnabled()&&child&&overlayReady&&!quitting&&!luxHiddenForFullscreen&&!motion&&!actionTimer&&!dragSession&&!transforming&&!turnGazeActive&&!proactiveBusy&&!panelOpen&&!screenLookBusy&&clip==='Idle1'&&lastSpeechState.value==='idle'&&!musicDanceActive&&!musicDanceSuppressed)
+}
+function startMusicDance(){
+  if(!musicDanceEligible())return false
+  const app=lastMusicPresence.app||'unknown',at=Date.now()
+  const accepted=beginAction('Dance',{source:'music-auto',musicAuto:true,portrait:'smile',reason:'system-music-playing'})
+  if(!accepted)return false
+  musicDanceActive=true
+  lastMusicDanceInfo={phase:'dancing',app,startedAt:at,reason:'system-music-playing',auto:true,loop:true}
+  report({kind:'music-dance',phase:'dancing',app,automatic:true,loop:true,sustainedMs:lastMusicPresence.sustainedMs,noVoice:true});diagnostic('music-dance-start',lastMusicDanceInfo);pushState();return true
+}
+function ingestMusicSnapshot(payload,now=Date.now()){
+  if(!musicDanceEnabled())return false
+  lastMusicSnapshotAt=now
+  const previous=lastMusicPresence,next=musicTracker.observe(payload,now);lastMusicPresence=next
+  if(previous.state!==next.state||previous.app!==next.app||previous.qualifying!==next.qualifying){
+    report({kind:'music-presence',state:next.state,playing:next.playing,holding:next.holding,qualifying:next.qualifying,app:next.app||null,previousApp:next.previousApp||undefined,sustainedMs:next.sustainedMs,audioCaptured:false});diagnostic('music-presence',{state:next.state,qualifying:next.qualifying,app:next.app||null});pushState()
+  }
+  if(next.state==='idle'&&musicDanceSuppressed){musicDanceSuppressed=false;report({kind:'music-dance',phase:'rearmed',reason:'playback-session-ended'});pushState()}
+  if(musicDanceActive&&(!child||clip!=='Dance'||lastUiAction!=='Dance'))stopMusicDance('state-changed',clip==='Dance',false)
+  if(next.qualifying&&!musicDanceActive&&!musicDanceSuppressed)startMusicDance()
+  else if(!next.qualifying&&musicDanceActive)stopMusicDance('playback-ended',true,false)
+  return true
+}
+function setMusicDance(enabled,origin='ui'){
+  if(!musicDanceBaseAllowed()){report({kind:'music-dance-setting',enabled:false,setting:musicDanceSetting,origin,rejected:true,reason:'disabled-by-environment'});pushState();return false}
+  musicDanceSetting=Boolean(enabled);saveMusicDanceSetting()
+  if(!musicDanceSetting){stopMusicDance('setting-off',true,false);stopMusicMonitor('setting-off');musicTracker.reset();lastMusicPresence=musicTracker.status();musicDanceSuppressed=false}
+  else{musicTracker.reset();lastMusicPresence=musicTracker.status();startMusicMonitor()}
+  report({kind:'music-dance-setting',enabled:musicDanceEnabled(),setting:musicDanceSetting,origin,persisted:true});diagnostic('music-dance-setting',{enabled:musicDanceSetting,origin});pushState();return musicDanceSetting
+}
+function graphSfxSettingFile(){return app?join(app.getPath('userData'),'graph-sfx-setting.json'):null}
+function loadGraphSfxSetting(){try{const p=JSON.parse(readFileSync(graphSfxSettingFile(),'utf8'));if(typeof p.enabled==='boolean')graphSfxSetting=p.enabled}catch{}}
+function saveGraphSfxSetting(){try{const f=graphSfxSettingFile();if(f){mkdirSync(dirname(f),{recursive:true});writeFileSync(f,JSON.stringify({enabled:graphSfxSetting}))}}catch(err){diagnostic('graph-sfx-setting-error',{message:String(err?.message||err)})}}
+function sendSfxEvent(event){
+  if(!overlay||overlay.isDestroyed()||!overlayReady){if(event.type==='sfx-play'&&pendingSfx.length<48)pendingSfx.push(event);return}
+  overlay.webContents.send('lux-ui-event',event)
+}
+function flushPendingSfx(){if(!overlay||overlay.isDestroyed()||!overlayReady)return;const q=pendingSfx.splice(0);for(const event of q)if(graphSfxEnabled())overlay.webContents.send('lux-ui-event',event)}
+function setGraphSfx(enabled,origin='ui'){
+  if(!graphSfxBaseAllowed()){report({kind:'graph-sfx-setting',enabled:false,setting:graphSfxSetting,origin,rejected:true,reason:'disabled-by-environment'});pushState();return false}
+  graphSfxSetting=Boolean(enabled);saveGraphSfxSetting()
+  if(!graphSfxSetting){pendingSfx.length=0;sendOverlay({type:'sfx-reset'})}
+  report({kind:'graph-sfx-setting',enabled:graphSfxEnabled(),setting:graphSfxSetting,origin,persisted:true});diagnostic('graph-sfx-setting',{enabled:graphSfxSetting,origin});pushState();return graphSfxSetting
+}
+function graphSfxCandidates(formName,trackHash,eventKey){
+  const tf=String(formName||''),tr=(Number(trackHash)>>>0).toString(16).padStart(8,'0'),ev=(Number(eventKey)>>>0).toString(16).padStart(8,'0')
+  const list=graphSfxLookup&&graphSfxLookup.forms&&graphSfxLookup.forms[tf]&&graphSfxLookup.forms[tf][tr]&&graphSfxLookup.forms[tf][tr][ev]
+  return Array.isArray(list)?list:[]
+}
+function playGraphSfxFile(serial,file,name,origin){
+  if(!graphSfxEnabled()||!graphSfxFiles.has(file))return false
+  sendSfxEvent({type:'sfx-play',serial,file,name:name||''})
+  diagnostic('graph-sfx',{phase:'queued',origin,serial,name:name||'',file});report({kind:'graph-sfx',phase:'queued',origin,serial,name:name||'',file})
+  return true
+}
+function routeNativeGraphSfx(msg){
+  if(msg.action==='stop'){sendSfxEvent({type:'sfx-stop',serial:msg.serial});diagnostic('graph-sfx',{phase:'stop',serial:msg.serial});report({kind:'graph-sfx',phase:'stop',serial:msg.serial});return}
+  if(!graphSfxEnabled()||!graphSfxLookup)return
+  const choice=graphSfxCandidates(msg.form,msg.track,msg.event)[0]
+  if(!choice||!Array.isArray(choice.files)||!choice.files.length)return
+  const file=choice.files.length===1?choice.files[0]:choice.files[Math.floor(Math.random()*choice.files.length)]
+  playGraphSfxFile(msg.serial,file,choice.name,'graph')
+}
+function playTransformGraphSfx(target){
+  if(!graphSfxEnabled()||!graphSfxLookup)return false
+  const group=graphSfxLookup.transform&&graphSfxLookup.transform[target];if(!group)return false
+  let played=false
+  for(const entry of group.sfx||[]){if(!entry.files?.length)continue;played=playGraphSfxFile('transform-'+(++graphSfxSeq),entry.files[0],entry.name,'transform')||played}
+  for(const entry of group.vo||[]){if(!entry.files?.length)continue;const f=entry.files[Math.floor(Math.random()*entry.files.length)];played=playGraphSfxFile('transform-'+(++graphSfxSeq),f,entry.name,'transform-voice')||played}
+  return played
+}
+try{
+  ipcMain.handle('lux-sfx-catalog',()=>[...graphSfxFiles])
+  ipcMain.handle('lux-sfx-load',(_event,file)=>{const name=String(file||'');if(!graphSfxFiles.has(name))throw Error('unknown graph SFX asset');return readFileSync(join(graphSfxDir,name))})
+}catch(err){graphSfxError=String(err?.message||err).slice(0,240)}
 function autonomyDelay(){
   const fixed=Number(process.env.LUX_AUTONOMY_MS)
   if(Number.isFinite(fixed)&&fixed>=100)return Math.round(fixed)
@@ -883,11 +1059,19 @@ function beginAction(name,meta={}){
   if(luxHiddenForFullscreen){report({kind:'ui-action-deferred',value:String(name),reason:'minimized-for-fullscreen'});return false}
   clearTimeout(actionTimer);actionTimer=null
   if(transforming){report({kind:'ui-action-rejected',value:String(name).slice(0,80),reason:'form transformation in progress'});return false}
-  if(Object.hasOwn(MOVE_ACTIONS,name)){const forced=MOVE_ACTIONS[name];return startWalk({...meta,gait:forced,speed:forced==='slow'?120:forced==='base'?220:forced==='haste'?400:600})}
+  if(Object.hasOwn(MOVE_ACTIONS,name)){
+    const forced=MOVE_ACTIONS[name]
+    const started=startWalk({...meta,gait:forced,speed:forced==='slow'?120:forced==='base'?220:forced==='haste'?400:600})
+    if(started&&musicDanceActive&&!meta.musicAuto)releaseMusicDanceForUser('user-action',false)
+    return started
+  }
   stopWalk(false);clearTimeout(idleReturnTimer)
   if(!UI_ACTIONS.has(name)){report({kind:'ui-action-rejected',value:String(name).slice(0,80),reason:'not in cleaned action catalog'});return false}
   if(!child||!child.stdin||child.stdin.destroyed){report({kind:'ui-action-rejected',value:name,reason:'native window is not running'});return false}
   if(name==='read'&&!bookReady()){report({kind:'problem',value:'Reading needs the supplied Elementalist Ward book.'});return false}
+  // Release only after validation. The accepted action below replaces the native
+  // Dance in the same command batch, so no intermediate Idle is needed here.
+  if(musicDanceActive&&!meta.musicAuto)releaseMusicDanceForUser('user-action',false)
   lastUiAction=name
   if(name==='idle'){
     sendNative('stop');clip='Idle1'
@@ -1004,6 +1188,7 @@ function startWalk(meta={}){
 function handleUiDrag(phase,p={}){
   if(phase==='start'){
     if(!overlay||overlay.isDestroyed()||!nativeInfo)return
+    if(musicDanceActive)releaseMusicDanceForUser('user-drag')
     stopWalk(false);clearTimeout(actionTimer);actionTimer=null;clearTimeout(idleReturnTimer);idleReturnTimer=null
     if(clip!=='Idle1'){sendNative('action idle');clip='Idle1';pushState()}
     const b=overlayBox||overlay.getBounds(),display=screen.getDisplayMatching(b),scale=displayScale(display)
@@ -1030,6 +1215,10 @@ function publishModelState(event='model-state'){
 function handlePersonaRequest(message,origin='ui'){
   const id=message.id||('persona-'+(++personaSeq)),text=String(message.text||'').replace(/[\x00-\x1f]+/g,' ').trim().slice(0,500)
   if(!text){report({kind:'persona-reply',id,error:'empty request',origin});return false}
+  // A persona request is an explicit user interaction even when its asynchronous
+  // model reply ends up choosing no action. Stop auto-dance now; otherwise the
+  // ownership flag is cleared by the next snapshot while native Dance_Loop lives on.
+  if(musicDanceActive)releaseMusicDanceForUser('user-persona')
   const assessment=classifyAbuse(text)
   if(assessment.abusive){
     // Do not generate, reward or mirror abusive content. The dignity boundary
@@ -1069,6 +1258,7 @@ function requestForm(next,origin='ui'){
   if(!FORMS.includes(next)||!child||quitting)return false
   if(next===form&&!transforming)return false
   if(transforming&&lastTransform?.target===next)return false
+  if(musicDanceActive)releaseMusicDanceForUser('user-form')
   stopWalk(false);clearTimeout(actionTimer);actionTimer=null;clearTimeout(idleReturnTimer);idleReturnTimer=null
   const from=form;form=next;transforming=true;clip='Transform_'+next;lastUiAction='transform';lastTransform={from,target:next,phase:'preparing',startedAt:Date.now()}
   sendNative('form '+next);warmSpeech();pushState()
@@ -1090,11 +1280,13 @@ function beginActionAtSpeechStart(name,meta={}){
   return true
 }
 function handleUi(type,p={}){
-  if(['action','actionWithSpeech','form','speak','personaAsk','stopSpeaking','zoom','recenter','chooseModel','useDefaultModel','dragStart','dragMove','dragEnd','toggleAutonomy','lookAtActiveWindow'].includes(type))noteUserActivity('ui:'+type)
-  if(type==='ready'){overlayReady=true;sendLayout();pushState();reportOverlay({event:'ui-ready'});return}
+  if(['action','actionWithSpeech','form','speak','personaAsk','stopSpeaking','zoom','recenter','chooseModel','useDefaultModel','dragStart','dragMove','dragEnd','toggleAutonomy','toggleMusicDance','toggleGraphSfx','lookAtActiveWindow'].includes(type))noteUserActivity('ui:'+type)
+  if(type==='ready'){overlayReady=true;sendLayout();pushState();flushPendingSfx();reportOverlay({event:'ui-ready'});return}
   if(type==='panelVisibility'){panelOpen=Boolean(p.open);pushState();if(!panelOpen&&proactiveEnabled){lastUserActivityAt=Date.now();scheduleProactive(proactiveDelay())}return}
   if(type==='toggleProactive'){setProactive(!proactiveEnabled,'ui');return}
   if(type==='toggleAutonomy'){setAutonomy(!autonomyEnabled(),'ui');return}
+  if(type==='toggleMusicDance'){setMusicDance(!musicDanceSetting,'ui');return}
+  if(type==='toggleGraphSfx'){setGraphSfx(!graphSfxSetting,'ui');return}
   if(type==='lookAtActiveWindow'){lookAtActiveWindow('ui');return}
   if(type==='shape'){applyOverlayShape(p.rects);return}
   if(type==='pointerRegion'){setOverlayPointer(Boolean(p.interactive),String(p.source||'renderer-hit-test').slice(0,40));return}
@@ -1221,6 +1413,7 @@ function onParentMessage (m) {
   if (m.kind === 'quit') { shutdown(); if (app) app.quit(); return }
   if (m.kind === 'personaAsk' && typeof m.text === 'string') { handlePersonaRequest({id:m.id,text:m.text},'harness'); return }
   if (m.kind === 'ui-debug' && process.env.LUX_UI_DEBUG === '1') { debugUi(m); return }
+  if (m.kind === 'music-dance-debug' && process.env.LUX_MUSIC_TEST_FEED === '1' && m.payload) { ingestMusicSnapshot(m.payload,Date.now()); return }
   if(m.kind==='lookAtActiveWindow'){noteUserActivity('host:lookAtActiveWindow');lookAtActiveWindow('host');return}
   if(m.source==='harness-task'&&(m.kind==='thinking'||m.kind==='complete'||m.kind==='interrupted'||m.kind==='problem')){handleHarnessTask(m);return}
   if (m.kind === 'harness-task') { handleHarnessTask(m); return }
@@ -1236,6 +1429,10 @@ function onParentMessage (m) {
   }
   if (m.kind === 'clip' && typeof m.value === 'string') {
     stopWalk(false);clearTimeout(idleReturnTimer)
+    // An explicit clip command is a manual takeover. Stop and suppress the
+    // same playback session; otherwise the next music snapshot would either
+    // re-claim an Idle1 request or clear ownership without stopping native.
+    if(musicDanceActive)releaseMusicDanceForUser('user-clip')
     if(m.value==='Idle_In'){sendNative('stop');clip='Idle1';report({kind:'locomotion',phase:'idle-request-remapped',requested:'Idle_In',restClip:'Idle1',reason:'raw Idle_In is a 7.43s root-motion performance, not stable rest'});pushState();reportOverlay({event:'clip'});return}
     clip=m.value;sendNative('clip ' + clip);pushState();reportOverlay({event:'clip'});return
   }
@@ -1304,7 +1501,7 @@ if (app) {
   app.on('window-all-closed', () => {})
   app.on('before-quit', ()=>shutdown('app-before-quit'))
   app.on('will-quit', ()=>shutdown('app-will-quit'))
-  app.whenReady().then(() => { diagnostic('app-ready');loadSavedPosition();fitSavedToStage();loadProactiveSetting();loadAutonomySetting();createTray();launch();startDesktopFileWatcher();scheduleProactive(proactiveDelay(true)); if(process.env.LUX_NO_LLM_WARM!=='1')persona.start().then(()=>publishModelState('model-loaded')).catch(err=>{report({kind:'problem',value:'Local personality model unavailable: '+String(err?.message||err)});publishModelState('model-error')}) })
+  app.whenReady().then(() => { diagnostic('app-ready');loadSavedPosition();fitSavedToStage();loadProactiveSetting();loadAutonomySetting();loadMusicDanceSetting();loadGraphSfxSetting();createTray();launch();startDesktopFileWatcher();scheduleProactive(proactiveDelay(true));if(musicDanceEnabled())startMusicMonitor(); if(process.env.LUX_NO_LLM_WARM!=='1')persona.start().then(()=>publishModelState('model-loaded')).catch(err=>{report({kind:'problem',value:'Local personality model unavailable: '+String(err?.message||err)});publishModelState('model-error')}) })
   setInterval(()=>report({kind:'heartbeat',at:Date.now(),overlayVisible:Boolean(overlay&&!overlay.isDestroyed()&&overlay.isVisible())}),10000)
 } else {
   launch()

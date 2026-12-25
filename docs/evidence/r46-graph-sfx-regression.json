@@ -1,0 +1,91 @@
+{
+  "kind": "lux-r45-original-graph-sfx-smoke",
+  "passed": true,
+  "runtime": "bbd615ceb3b5fed36b731974c3fedcd2b8caa724ac45e2212eca43fabf950207",
+  "assets": {
+    "originals": 121,
+    "sfx": 68,
+    "vo": 53,
+    "unresolvedFromGraph": [
+      "Play_sfx_LuxSkin07_Recall_leadout (no CAkEvent in original SFX bank)"
+    ]
+  },
+  "preload": {
+    "enabled": true,
+    "available": 121,
+    "decoded": 121,
+    "loading": 0,
+    "preloading": false,
+    "preloaded": true,
+    "active": 0,
+    "played": 0,
+    "stopped": 0,
+    "errors": 0,
+    "state": "running",
+    "last": null
+  },
+  "checks": {
+    "laughOriginalCue": "Play_sfx_Lux_Laugh3D_buffactivate",
+    "laughSerial": 1,
+    "loopCueCountBeforeLeave": 2,
+    "introSerial": 2,
+    "loopSerialPass0": 3,
+    "loopSerialPass1": 4,
+    "stoppedOldLoopOnWrap": true,
+    "toggleOffStoppedAndSuppressed": true,
+    "toggleOnRestored": true,
+    "transformCueNames": [
+      "Play_sfx_Lux_Transform_Water_UI",
+      "Play_sfx_Lux_Transform_Water_buffactivate",
+      "Play_vo_LuxSkin07_Water_Unique2DTransform"
+    ],
+    "transformVoice": "sfx_1042714089_Water_3.opus"
+  },
+  "final": {
+    "enabled": true,
+    "available": 121,
+    "decoded": 121,
+    "loading": 0,
+    "preloading": false,
+    "preloaded": true,
+    "active": 3,
+    "played": 7,
+    "stopped": 2,
+    "errors": 0,
+    "state": "running",
+    "last": {
+      "serial": "transform-3",
+      "file": "sfx_1042714089_Water_3.opus",
+      "name": "Play_vo_LuxSkin07_Water_Unique2DTransform",
+      "at": 1798218044614,
+      "state": "running",
+      "duration": 3.504541666666667
+    }
+  },
+  "uiDiag": {
+    "enabled": true,
+    "available": 121,
+    "decoded": 121,
+    "loading": 0,
+    "preloading": false,
+    "preloaded": true,
+    "active": 3,
+    "played": 7,
+    "stopped": 2,
+    "errors": 0,
+    "state": "running",
+    "last": {
+      "serial": "transform-3",
+      "file": "sfx_1042714089_Water_3.opus",
+      "name": "Play_vo_LuxSkin07_Water_Unique2DTransform",
+      "at": 1798218044614,
+      "state": "running",
+      "duration": 3.504541666666667
+    }
+  },
+  "evidence": {
+    "trace": "native-trace.csv",
+    "metrics": "native-metrics.json",
+    "messages": "graph-sfx-messages.json"
+  }
+}

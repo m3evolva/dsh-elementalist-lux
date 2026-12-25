@@ -1,5 +1,48 @@
 # Changelog
 
+## Unreleased — source on `main` through R46 (2026-12-26)
+
+This is a source-only update to `main`, not a tagged binary release. The
+v0.1.0/v0.1.1 tags and historical installer assets remain unchanged.
+
+### Added
+
+- R46: Skin7 particle and SubmeshVisibility event-instance state machine on the
+  live native window path. It separates per-pass instances, preserves
+  `mIsLoop=false` effects across wraps, stops and respawns `mIsLoop=true`
+  effects at the authored start frame, honors end frames and `kill=true` on
+  clip stop/replacement/fade completion, lets `kill=false` tails finish
+  naturally, handles zero-duration start/end events in one update, delivers
+  events from a fading source clip, and persists visibility masks until the
+  model reloads.
+- R46: original ten-form element emblem and circular avatar UI. Original HUD
+  textures are provisioned locally under `art/forms/` and intentionally not
+  included in this public source repository; code, asset metadata and a real
+  overlay smoke test are included.
+- R45: original Skin7 graph SoundEventData playback. The LXAC exporter now
+  represents omitted default-true loop/kill flags, native emits serialized
+  play/stop cues at authored event times, and the overlay mixes original audio
+  through WebAudio with a persisted Desk toggle. Audio assets stay in the
+  authorized binary package.
+- R39: validated original Skin7 animation blend table (62 entries: 42 time
+  blends and 20 transition clips) with explicit/inferred timing classified.
+- R37–R44: Windows media-session driven music auto-dance and ownership fixes,
+  restored original action/VFX behavior, original pose/turn diagnostics, and
+  idle staff-drift root-cause repair. See `PRODUCTION.md` for per-revision
+  evidence and `native/SKIN07-CLIENT-GAPS.md` for audit boundaries.
+
+### Verification
+
+- R46 native `--selftest-event-instances`: 9/9 passing, including
+  dance_avatar surviving a full wrap, Q/Ice-R `kill=false` tails, fade-source
+  delivery, default-true loop re-fire, zero-length instant events, persistent
+  visibility, and previous-pass count under fade.
+- R46 candidate `--selftest-all`: all existing checks passing; real-window R39
+  blend regression, graph-SFX smoke (121 decoded original files) and overlay
+  icon test passing on the locally installed runtime.
+- Installed R46 native executable: 1,196,544 bytes, SHA-256
+  `bbd615ceb3b5fed36b731974c3fedcd2b8caa724ac45e2212eca43fabf950207`.
+
 ## v0.1.1 — 2026-12-23
 
 ### Fixed

@@ -66,7 +66,10 @@ static int cmdSelftestRelationships(const Cli& a) {
             if(length(now->origin-old->origin)>1e-5f)++animated;
             // Independent reconstruction from the uploaded palette convention, including cross-fade.
             int joint=model.nodes[m.node].jointIndex;
-            std::vector<float> pal;anim.samplePalette(pal);Mat4f mat,ib;
+            // R42: Root anchoring revoked; reconstruct the raw original pose.
+            LocalPose tested;anim.sampleLocalPose(tested);
+            std::vector<Mat4f> testedWorld;anim.buildWorld(tested,testedWorld);
+            std::vector<float> pal;anim.paletteFromWorld(testedWorld,pal);Mat4f mat,ib;
             std::copy_n(pal.data()+16*joint,16,mat.m);
             std::copy_n(model.inverseBindRowMajor+16*joint,16,ib.m);
             float diff=length(transformPoint(mul(mat,inverse4(ib)),{})-now->origin);

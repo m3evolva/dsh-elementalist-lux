@@ -1,0 +1,33 @@
+'use strict'
+// R46 original HUD art smoke: ten form emblems in Forms tab + current-form
+// avatar ONLY in the panel header (no emblem overlay). Real Electron overlay.
+const {spawn}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto')
+const nativeDir=path.resolve(__dirname,'..'),root=path.resolve(nativeDir,'..'),out=process.env.LUX_FORM_ICONS_EVIDENCE_DIR||path.join(nativeDir,'evidence/production/r46-form-icons'),profile=path.join(out,'profile'),exe=process.env.LUX_NATIVE_RUNTIME||path.join(nativeDir,'build/lux-native-runtime.exe')
+fs.mkdirSync(out,{recursive:true});fs.rmSync(profile,{recursive:true,force:true});fs.mkdirSync(profile,{recursive:true});for(const f of ['report.json','failed.json'])fs.rmSync(path.join(out,f),{force:true})
+const env={...process.env,LUX_PARENT:'dsh',LUX_FORM:'Light',LUX_NO_AUTONOMY:'1',LUX_NO_PROACTIVE:'1',LUX_NO_LLM_WARM:'1',LUX_NO_SPEECH_WARM:'1',LUX_NO_TRAY:'1',LUX_NO_DESKTOP_FILES:'1',LUX_FULLSCREEN_GUARD:'0',LUX_UI_TEST_HIDDEN:'1',LUX_UI_DEBUG:'1',LUX_NO_GRAPH_SFX:'1',LUX_NATIVE_SIZE:'800',LUX_NATIVE_X:'100',LUX_NATIVE_Y:'40',LUX_NATIVE_VFX:'mounted',LUX_NATIVE_RUNTIME:exe,LUX_SPEECH_TEST:'1',LUX_USER_DATA:profile,LUX_DIAGNOSTIC_DIR:path.join(out,'diag')};delete env.ELECTRON_RUN_AS_NODE
+const p=spawn(path.join(root,'runtime/electron-45.5.0/electron.exe'),['--user-data-dir='+profile,path.join(root,'desktop/main.cjs')],{env,stdio:['ignore','ignore','pipe','ipc'],windowsHide:true});let stderr='',seq=0;const pending=new Map(),messages=[];p.stderr.on('data',d=>stderr+=d);p.on('message',m=>{messages.push(m);if(m?.kind==='ui-debug-result'){const w=pending.get(m.id);if(w){pending.delete(m.id);clearTimeout(w.t);m.error?w.reject(Error(m.error)):w.resolve(m.value)}}});const wait=ms=>new Promise(r=>setTimeout(r,ms))
+function req(op,payload={}){return new Promise((resolve,reject)=>{const id=++seq;const t=setTimeout(()=>{pending.delete(id);reject(Error('timeout '+op))},15000);pending.set(id,{resolve,reject,t});p.send({kind:'ui-debug',id,op,...payload})})}
+const ev=code=>req('eval',{code})
+async function until(f,label,timeout=30000){const end=Date.now()+timeout;while(Date.now()<end){const r=await f();if(r)return r;await wait(50)}throw Error('timed out '+label+' '+stderr.slice(-1000))}
+;(async()=>{try{
+  await until(()=>messages.some(m=>m.kind==='overlay-state'&&m.event==='loaded'),'overlay loaded',25000)
+  await until(()=>messages.some(m=>m.kind==='native-window-ready'||m.kind==='ready'),'native ready',25000)
+  const open=()=>ev('(()=>{document.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:360,clientY:120,button:2}));document.querySelector("#nav button").click();return true})()')
+  const inspect=()=>ev(`(()=>{
+    const a=document.querySelector("#formAvatar"),btns=[...document.querySelectorAll("#choices button")];
+    const icons=btns.filter(b=>b.querySelector("img.element-icon")).map(b=>{const i=b.querySelector("img.element-icon");return {src:i.src.split("/").pop(),loaded:i.complete&&i.naturalWidth>0,w:i.naturalWidth,h:i.naturalHeight,rect:[Math.round(i.getBoundingClientRect().width),Math.round(i.getBoundingClientRect().height)]}});
+    return {panelHidden:document.querySelector("#panel").hidden,form:document.querySelector("#stage").dataset.form,avatar:a.src.split("/").pop(),avatarLoaded:a.complete&&a.naturalWidth>0,avatarNatural:[a.naturalWidth,a.naturalHeight],avatarRect:[Math.round(a.getBoundingClientRect().width),Math.round(a.getBoundingClientRect().height)],headerImageCount:document.querySelectorAll("#panel header img").length,hasEmblemOverlay:!!document.querySelector("#formEmblem,.form-emblem"),icons};
+  })()`)
+  await open();const forms=['Light','Magma','Dark','Nature','Fire','Mystic','Storm','Water','Ice','Air']
+  await until(async()=>{const s=await inspect();return s.icons.length===10&&s.icons.every(i=>i.loaded)?s:null},'ten original element emblems loaded',10000)
+  const light=await inspect();assert.equal(light.form,'Light');assert.equal(light.avatar,'avatar-light.png');assert(light.avatarLoaded);assert.deepEqual(light.avatarNatural,[128,128]);assert.equal(light.headerImageCount,1);assert.equal(light.hasEmblemOverlay,false);assert(light.avatarRect[0]===46)
+  assert.equal(light.icons.length,10);assert.deepEqual(light.icons.map(i=>i.src),forms.map(f=>'element-'+f.toLowerCase()+'.png'));assert(light.icons.every(i=>i.w===32&&i.h===33&&i.loaded&&i.rect[0]===25))
+  await wait(250);const shot=path.join(out,'forms-light.png');await req('capture',{path:shot});assert(fs.statSync(shot).size>15000)
+  // Real form change through the same narrow UI IPC used by a Forms click; avatar follows, without any emblem overlay.
+  await ev('window.luxUI.send("form","Water")');await until(async()=>{const f=await ev('document.querySelector("#stage").dataset.form');return f==="Water"?f:null},'Water form state',20000);await wait(300);await open()
+  const water=await until(async()=>{const s=await inspect();return s.form==='Water'&&s.avatar==='avatar-water.png'&&s.avatarLoaded&&!s.hasEmblemOverlay&&s.headerImageCount===1?s:null},'Water avatar only in header',5000)
+  const shot2=path.join(out,'forms-water.png');await wait(150);await req('capture',{path:shot2});assert(fs.statSync(shot2).size>15000)
+  const artManifest=JSON.parse(fs.readFileSync(path.join(root,'art/forms/manifest.json'),'utf8'))
+  const report={schema:1,kind:'lux-r46-form-icons-smoke',passed:true,runtime:crypto.createHash('sha256').update(fs.readFileSync(exe)).digest('hex'),light,water,art:{files:20,forms:Object.keys(artManifest.forms),elementSource:'elementalluxui_atlas.png top row',avatarSource:'lux_circle_7_*.png',manifestSha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'art/forms/manifest.json'))).digest('hex')},screenshots:['forms-light.png','forms-water.png'],header:'avatar only; no emblem overlay'}
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({passed:true,runtime:report.runtime,lightIcons:light.icons.map(i=>i.src),lightAvatar:light.avatar,waterAvatar:water.avatar,headerImageCount:water.headerImageCount,hasEmblemOverlay:water.hasEmblemOverlay,screenshots:report.screenshots}));const done=new Promise(r=>p.once('exit',r));p.send({kind:'quit'});await Promise.race([done,wait(5000)])
+}catch(e){console.error(e.stack||e);if(stderr)console.error(stderr.slice(-1500));fs.writeFileSync(path.join(out,'failed.json'),JSON.stringify({messages:messages.slice(-20),stderr:stderr.slice(-1500)},null,2));process.exitCode=1}finally{try{p.kill()}catch{}}})()

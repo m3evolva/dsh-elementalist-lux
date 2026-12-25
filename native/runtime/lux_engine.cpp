@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <stdexcept>
 
 using Microsoft::WRL::ComPtr;
@@ -691,6 +692,7 @@ void NativeEngine::init(const EngineConfig& config) {
     vfx.load(std::filesystem::path(cfg.assetsDir) / "lux-vfx.bin");
     actions.load(std::filesystem::path(cfg.assetsDir) / "lux-actions.bin",vfx);
     emission.load(std::filesystem::path(cfg.assetsDir) / "lux-emission.bin",vfx);
+    animationBlends.load(std::filesystem::path(cfg.assetsDir) / "lux-animation-blends.bin");
     materialPack.load(std::filesystem::path(cfg.assetsDir) / "lux-material.bin");
     if (materialPack.h->recordCount != 75u || materialPack.h->stringBytes == 0u) throw std::runtime_error("material animation inventory mismatch");
     motion.load(std::filesystem::path(cfg.assetsDir) / "lux-motion.bin");
@@ -1105,6 +1107,7 @@ void NativeEngine::loadForm(const std::string& form) {
         throw std::runtime_error("unknown form: " + form);
     waitIdle();
     slotRuntime.reset();
+    eventParticles.clear(); eventHistory.clear(); eventVisibilityMask=0; nextEventInstance=0x50000000u; eventRuntimeStats={};
     std::string lower = form; for (auto& c : lower) c = char(std::tolower((unsigned char)c));
     model.load(std::filesystem::path(cfg.assetsDir) / ("lux-" + lower + ".bin"), form);
     if (model.h->vertexCount == 0 || model.h->jointCount == 0 || model.h->jointCount > 128) throw std::runtime_error("unexpected model dimensions");
@@ -1328,6 +1331,75 @@ static bool freeOrbTrack(const ModelPack& model,int clip){
     auto name=model.clipName(clip);
     return name=="Idle4"||name=="Taunt";
 }
+// R46 natural effect lifetime from raw emitters. A permanent single particle
+// (dance_avatar) or a non-once emitter with no stop time is indefinite and is
+// ended only by its graph event (end frame / loop / kill). Other systems have
+// a real own end and their instances retire without disturbing particles.
+static double graphEffectNaturalLife(const VfxPack& pack,uint32_t fxIndex) {
+    if(fxIndex>=pack.h->fxCount)return 0.0;
+    const auto& sys=pack.fx[fxIndex];
+    double end=0.0;
+    for(uint32_t i=0;i<sys.emitterCount;++i){
+        const auto& e=pack.emitters[sys.emitterStart+i];
+        if(e.texture<0)continue;
+        const double delay=std::max(0.f,e.delay);
+        if((e.flags&1u)!=0){
+            if(e.life<0)return std::numeric_limits<double>::infinity();
+            end=std::max(end,delay+(e.life>0?double(e.life):1.0));
+        }else{
+            if(e.until<=0)return std::numeric_limits<double>::infinity();
+            double tail=e.life>0?double(e.life):(e.life<0?std::max(0.f,e.until-e.delay):1.0);
+            end=std::max(end,double(e.until)+tail);
+        }
+    }
+    return end;
+}
+
+void NativeEngine::syncEventInstances() {
+    auto& stats=eventRuntimeStats;
+    auto retire=[&](ParticleEventInstance& p,uint8_t reason,uint64_t* counter){
+        p.alive=false; p.stopReason=reason; p.endedWall=animator.wallTime;
+        p.lastAge=animator.wallTime-p.bornWall;
+        if(counter)++*counter;
+        eventHistory.push_back(p);
+        if(eventHistory.size()>2048)eventHistory.erase(eventHistory.begin(),eventHistory.begin()+(eventHistory.size()-2048));
+    };
+    // Boundary signals are emitted in actual playback order by AnimationPlayer:
+    // start -> optional end, fade source events, then loop-end before new starts.
+    for(const auto& sig:animator.instanceSignals){
+        if(sig.kind==AnimEventStart){
+            if(sig.eventIndex>=actions.events.size())continue;
+            const auto& e=actions.events[sig.eventIndex];
+            if(e.type==3){
+                eventVisibilityMask|=e.hideMask;stats.visibilityMask=eventVisibilityMask;++stats.visibilityStarts;
+            }else if(e.type==1){
+                ++stats.starts;
+                if(e.fx<0||e.fx>=int(vfx.h->fxCount)){++stats.unresolvedStarts;continue;}
+                ParticleEventInstance p;
+                p.instance=nextEventInstance++;p.generation=sig.generation;p.eventIndex=sig.eventIndex;p.clip=sig.clip;
+                p.fx=e.fx;p.node=e.node;p.eventId=e.id;p.flags=e.flags;p.bornWall=animator.wallTime;p.alive=true;
+                eventParticles.push_back(p);
+            }
+        }else if(sig.kind==AnimEventEnd){
+            for(auto& p:eventParticles)if(p.alive&&p.generation==sig.generation&&p.eventIndex==sig.eventIndex)retire(p,ParticleEventEndFrame,&stats.endFrameStops);
+        }else if(sig.kind==AnimEventLoopBoundary){
+            for(auto& p:eventParticles)if(p.alive&&p.generation==sig.generation&&(p.flags&4))retire(p,ParticleEventLoopEnd,&stats.loopStops);
+        }else if(sig.kind==AnimEventClipStop){
+            for(auto& p:eventParticles)if(p.alive&&p.generation==sig.generation&&(p.flags&2))retire(p,ParticleEventClipStop,&stats.clipStops);
+        }
+    }
+    animator.instanceSignals.clear();
+    // Natural own end (raw emitter lifetime). This is independent of animation
+    // clip lifetime and applies also to kill=false tails after a clip stops.
+    for(auto& p:eventParticles){
+        if(!p.alive)continue;
+        p.lastAge=animator.wallTime-p.bornWall;
+        const double lifetime=graphEffectNaturalLife(vfx,p.fx);
+        if(std::isfinite(lifetime)&&p.lastAge>lifetime+1e-5)retire(p,ParticleEventNaturalEnd,&stats.naturalEnds);
+    }
+    eventParticles.erase(std::remove_if(eventParticles.begin(),eventParticles.end(),[](const auto& p){return !p.alive;}),eventParticles.end());
+    stats.visibilityMask=eventVisibilityMask;
+}
 
 void NativeEngine::renderFrame(const RenderFrameDesc& desc, CapturedFrame* capture, bool wantHdrReadback) {
     auto& I = *impl;
@@ -1336,6 +1408,8 @@ void NativeEngine::renderFrame(const RenderFrameDesc& desc, CapturedFrame* captu
     auto t0 = std::chrono::steady_clock::now();
     RenderStats st{};
     st.pbrMaterial=I.pbrMaterial;
+    if(desc.eventInstances&&desc.clientEvents&&!desc.useBindPose)syncEventInstances();
+    else if(desc.eventInstances)animator.instanceSignals.clear();
     CompiledVfx compiled;
     // Exactly one pose for attachments, skin overlays, the base raster pass and DXR.
     LocalPose pose;
@@ -1343,24 +1417,10 @@ void NativeEngine::renderFrame(const RenderFrameDesc& desc, CapturedFrame* captu
     const bool readingNow=desc.readingTime>=0 && !desc.useBindPose && readingAvailable();
     const float readWeight=std::clamp(desc.readingWeight,0.f,1.f);
     const bool transitioning=readingNow&&readWeight<1.f;
-    // R30: client cast clips contain actor-root travel in the game's Y-up
-    // coordinate system (Q drops the root to the ground, W/E lift or slide
-    // it). In a game that motion moves the actor capsule; on a desktop
-    // companion it looked like an uncommanded teleport. Keep the complete
-    // authored local pose, including root rotation, but pin only the Root
-    // translation channel to the original Idle1 actor anchor. This is done
-    // before world/palette/VFX-socket solve so limbs, staff, ward and every
-    // attached effect share the corrected client-space transform.
-    if(!readingNow&&!desc.useBindPose&&animator.currentClip>=0){
-        const std::string castName=model.clipName(animator.currentClip);
-        if(castName=="Spell1"||castName=="Spell2"||castName=="Spell3"){
-            const int root=model.findNode("Root"),idle=model.findClip("Idle1");
-            if(root>=0&&idle>=0){
-                LocalPose anchor;animator.sampleClipPose(idle,0.0,anchor);
-                std::copy_n(anchor.t.data()+root*3,3,pose.t.data()+root*3);
-            }
-        }
-    }
+    // R42: R38/R40 actor root anchoring is revoked. Every original clip keeps
+    // its full authored skeleton/Weapon/Root motion, including intentional
+    // staff release or hiding. R38's ghost-behind-Lux fix and R39's original
+    // AnimationGraph linear blending remain independent and are preserved.
     LocalPose basePose;
     if(transitioning)basePose=pose;
     if(readingNow){
@@ -1377,6 +1437,8 @@ void NativeEngine::renderFrame(const RenderFrameDesc& desc, CapturedFrame* captu
         const int rootNode=model.findNode("Root"),pelvisNode=model.findNode("Pelvis");
         if(rootNode>=0)st.rootY=transformPoint(world[rootNode],{}).y;
         if(pelvisNode>=0)st.pelvisY=transformPoint(world[pelvisNode],{}).y;
+        const int weaponNode=model.findNode("Weapon"),handNode=model.findNode("R_Hand");
+        if(weaponNode>=0&&handNode>=0)st.weaponHandGap=length(transformPoint(world[weaponNode],{})-transformPoint(world[handNode],{}));
     }
     Mat4f readingRoot;
     int stowed=readingNow?model.findNode("Weapon"):-1;
@@ -1489,6 +1551,7 @@ void NativeEngine::renderFrame(const RenderFrameDesc& desc, CapturedFrame* captu
     attachments.clear();
     const auto* track=desc.clientEvents && !desc.useBindPose ? animator.track : nullptr;
     uint32_t hidden=0;
+    if(desc.eventInstances&&desc.clientEvents&&!desc.useBindPose)hidden|=eventVisibilityMask;
     if(readingNow)for(uint32_t p=0;p<model.h->primitiveCount;p++){
         auto role=materialRole(model.primitiveName(p));
         if(role=="staff"||role=="staff_ends")hidden|=1u<<p;
@@ -1653,7 +1716,7 @@ void NativeEngine::renderFrame(const RenderFrameDesc& desc, CapturedFrame* captu
     slotRuntime.beginFrame();
     std::vector<uint32_t> ancestry;
     auto compile=[&](auto&& self,uint32_t fxidx,int node,float age,bool event,bool detach,
-                     uint32_t instance,Vec3f origin)->void {
+                     uint32_t instance,Vec3f origin,const Vec3f* fixedAnchor)->void {
         ancestry.push_back(fxidx);
         const size_t firstChild=slotRuntime.pending.size();
         VfxCompileOptions opt;
@@ -1679,6 +1742,10 @@ void NativeEngine::renderFrame(const RenderFrameDesc& desc, CapturedFrame* captu
                 animator.buildWorld(initial,atBirth);opt.anchor=transformPoint(atBirth[node],{});
             }
         }
+        // R46 detached event tails keep the pose sampled when their instance
+        // was born; this replaces the old current-clip-at-age lookup, which
+        // was invalid after a loop, fade or source-clip stop.
+        if(fixedAnchor)opt.anchor=*fixedAnchor;
         if(int(fxidx)==shieldSystem){
             // Source shell radius is 10 x 6.9 client units. Use this same
             // radius for the globe, belt and screen highlights of every form.
@@ -1753,7 +1820,7 @@ void NativeEngine::renderFrame(const RenderFrameDesc& desc, CapturedFrame* captu
             }
             ++slotRuntime.stats.children;
             if(dot(link.socket,link.socket)>0)++slotRuntime.stats.childSockets;
-            self(self,link.fx,-1,child.age,false,false,slotRuntime.childId(instance,child),child.position);
+            self(self,link.fx,-1,child.age,false,false,slotRuntime.childId(instance,child),child.position,nullptr);
         }
         slotRuntime.pending.resize(firstChild);
         ancestry.pop_back();
@@ -1764,35 +1831,63 @@ void NativeEngine::renderFrame(const RenderFrameDesc& desc, CapturedFrame* captu
         for(const auto& m:actions.mounts)if(m.profile==animator.profile&&m.fx==fxidx){
             if(readingNow && reading::descendant(model,int(m.node),stowed)){mounted=true;continue;}
             float clock=desc.mountTime>=0?desc.mountTime:desc.vfxTime;
-            compile(compile,fxidx,int(m.node),clock,false,false,0x20000000u+m.mount,{});
+            compile(compile,fxidx,int(m.node),clock,false,false,0x20000000u+m.mount,{},nullptr);
             mounted=true; ++st.mountInstances;
         }
-        if(!mounted)compile(compile,fxidx,-1,desc.vfxTime,false,false,fxidx,{});
+        if(!mounted)compile(compile,fxidx,-1,desc.vfxTime,false,false,fxidx,{},nullptr);
     }
     if(readingNow && desc.wardOrb && desc.vfxEnabled){
         st.wardFx=vfx.findFx(vfx.findProfile("Light"),"ward_"+lowercaseAscii(currentForm));
         if(st.wardFx<0)throw std::runtime_error("no ward effect for "+currentForm);
         // Enter the sustained part of the effect. Summoning the pedestal at
         // age zero would replay its shockwave every time the form changes.
-        compile(compile,uint32_t(st.wardFx),-1,desc.readingTime+3.25f,false,false,reading::instance,st.wardAnchor);
+        compile(compile,uint32_t(st.wardFx),-1,desc.readingTime+3.25f,false,false,reading::instance,st.wardAnchor,nullptr);
     }
     for(auto& cue:preview.cues){
-        compile(compile,cue.fx,-1,cue.age,false,false,0x60000000u+cue.fx,cue.origin);
+        compile(compile,cue.fx,-1,cue.age,false,false,0x60000000u+cue.fx,cue.origin,nullptr);
         ++st.spellSystems;
     }
-    // Sample state as [start,end) so seeking, loops and pause do not depend on prior draws.
-    // Missing start uses zero. An omitted end is bounded by the action/particle lifecycle.
-    if(track)for(uint32_t i=0;i<track->count;i++){
-        const auto& e=actions.events[track->first+i];
-        if(!e.active(animator.currentTime,track->fps))continue;
-        if(e.type==3){hidden|=e.hideMask;continue;}
-        if(e.type==2){++st.activeSounds;continue;} // timed notification only
-        if(e.fx<0){++st.missingFx;continue;}
-        if(selected(e.fx))continue; // manual override
-        if(e.node<0)++st.unboundBones;
-        compile(compile,e.fx,e.node,float(std::max(0.,animator.currentTime-e.begin(track->fps))),
-                true,(e.flags&1)!=0,0x40000000u+track->first+i,{});
-        ++st.actionFx;
+    if(desc.eventInstances){
+        // R46 live window path. Instances were synchronised from real animator
+        // boundary signals above. Their ages are wall/effect seconds (default
+        // mScalePlaySpeedWithAnimation=false), so tails and look-ahead survive
+        // clip/wrap/speed changes. Bound effects sample the live joint; the two
+        // mIsDetachable hideflash effects retain their birth anchor.
+        if(desc.clientEvents&&!desc.useBindPose)for(auto& p:eventParticles){
+            if(!p.alive)continue;
+            if(selected(p.fx))continue;
+            if(p.node<0)++st.unboundBones;
+            const Vec3f* fixed=nullptr;
+            if((p.flags&1)&&p.node>=0){
+                if(!p.anchored){p.birthAnchor=transformPoint(world[p.node],{});p.anchored=true;}
+                fixed=&p.birthAnchor;
+            }
+            compile(compile,p.fx,p.node,float(p.lastAge),true,false,p.instance,{},fixed);
+            ++st.actionFx;++st.eventRendered;++eventRuntimeStats.instancesCompiled;
+        }
+        st.eventAlive=int(eventParticles.size());
+        st.eventStartsTotal=int(eventRuntimeStats.starts);
+        st.eventStopsTotal=int(eventRuntimeStats.endFrameStops+eventRuntimeStats.loopStops+eventRuntimeStats.clipStops+eventRuntimeStats.naturalEnds);
+        st.eventVisibilityMask=eventVisibilityMask;
+        st.eventHiddenBits=0;for(uint32_t p=0;p<model.h->primitiveCount;++p)if(hidden&(1u<<p))++st.eventHiddenBits;
+    }else{
+        // Deterministic seek/capture path, retained for the existing offline
+        // screenshot/selftest contract. Real window playback uses R46 above.
+        // Sample state as [start,end); omitted end stays until loop/stop.
+        if(track)for(uint32_t i=0;i<track->count;i++){
+            const auto& e=actions.events[track->first+i];
+            if(!e.active(animator.currentTime,track->fps))continue;
+            if(e.type==3){hidden|=e.hideMask;continue;}
+            if(e.type==2){++st.activeSounds;continue;} // timed notification only
+            if(e.fx<0){++st.missingFx;continue;}
+            if(selected(e.fx))continue; // manual override
+            if(e.node<0)++st.unboundBones;
+            compile(compile,e.fx,e.node,float(std::max(0.,animator.currentTime-e.begin(track->fps))),
+                    true,(e.flags&1)!=0,0x40000000u+track->first+i,{},nullptr);
+            ++st.actionFx;
+        }
+        st.eventStartsTotal=int(eventRuntimeStats.starts);
+        st.eventStopsTotal=int(eventRuntimeStats.endFrameStops+eventRuntimeStats.loopStops+eventRuntimeStats.clipStops+eventRuntimeStats.naturalEnds);
     }
     slotRuntime.endFrame();
     if(desc.emitted){
@@ -2104,11 +2199,13 @@ void NativeEngine::renderFrame(const RenderFrameDesc& desc, CapturedFrame* captu
             // retain the original zero-offset overlay behaviour.
             float ghostOffset[4] = {0,0,0,0};
             if(sr.ghost){
-                // Authored location is in Lux's local frame. Rotate with her
-                // actual facing, but keep the original additive-overlay draw:
-                // the phantoms are allowed in front of her as authored.
+                // R38: authored location is in Lux's local frame, negative Z
+                // behind her. Rotate both lateral offsets with her actual
+                // facing. They share the depth buffer, so the opaque body
+                // occludes the portions behind it instead of painting over it.
                 const Vec3f o=transformPoint(rotationEulerDeg(0,desc.facingYaw,0),Vec3f{sr.ghostOffset[0],sr.ghostOffset[1],sr.ghostOffset[2]});
                 ghostOffset[0]=o.x;ghostOffset[1]=o.y;ghostOffset[2]=o.z;
+                if(!st.danceGhostOffsetRecorded){st.danceGhostOffsetRecorded=true;st.danceGhostLocalZ=sr.ghostOffset[2];st.danceGhostWorldZ=o.z;}
             }
             I.list->SetGraphicsRoot32BitConstants(5, 4, ghostOffset, 0);
             int overlaySlot = blendSlot(sr.blend);
