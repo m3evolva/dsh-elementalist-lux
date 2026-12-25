@@ -3,9 +3,10 @@
 This directory is the authored-source snapshot for **v0.2.0**, production
 revision **R46 (2026-12-26)**, still for application version 1.2.2. The
 `v0.1.0` and `v0.1.1` tags remain historical snapshots for production
-revisions R35 and R36. **v0.2.0 is a source-only release:** it has no binary
-installer, runtime executable or original media attachments. R46 is installed
-and verified only in an authorized local full package.
+revisions R35 and R36. **v0.2.0 is the R46 release:** its GitHub Release
+attachments include the small DSH downloader and checksummed parts of the
+authorized full Windows runtime. Those binaries, weights and original media
+remain outside Git; this tree is still the authored-source snapshot only.
 
 ## What is here
 
@@ -49,8 +50,9 @@ open-source redistribution.
 
 1. Start from an authorized full Windows package matching the target revision
    on Windows 11 x64. Verify its archive against the release checksums. The
-   `v0.1.1` tag corresponds to R36; `v0.2.0` corresponds to the local R46
-   source snapshot and is not provisioned by the historical v0.1.1 installer.
+   `v0.1.1` tag corresponds to R36 and its historical installer downloads only
+   R36. `v0.2.0` corresponds to R46; use its own `dsh-elementalist-lux-0.2.0.tgz`
+   downloader, not the historical v0.1.1 installer.
 2. Provision the Node dependencies described by `package.json`, plus the
    bundled Windows x64 Electron/llama.cpp/S1-mini runtimes. Model and runtime
    binaries are not downloaded by this source archive.
@@ -83,11 +85,28 @@ screenshots, OCR logs or chat transcripts to the repository.
 
 The R36/v0.1.1 snapshot fixes intermittent skirt twitching by stabilizing the additive TurnL/R cloth layer only. Measured native presented-frame peak skirt angle is 21.789° (raw 68.455°) and peak angular speed 180.3°/s (raw 494.5°/s). Mesh, skeleton, PBR and all prior features are unchanged. The R36 installer downloads only v0.1.1 assets.
 
+## Installing v0.2.0
+
+The v0.2.0 Release provides a small DSH downloader
+(`dsh-elementalist-lux-0.2.0.tgz`, 32,707 bytes) plus three checksummed parts
+of `dsh-elementalist-lux-v0.2.0-Windows-x64.zip` (3,368,713,069 bytes total).
+On first activation the downloader fetches those parts from the same Release,
+verifies every part and the reassembled ZIP, extracts with Windows `tar.exe`,
+checks **2,193 files / 3,935,954,089 bytes**, writes the completion marker and
+loads the runtime. The clean runtime includes models, local LLM/speech
+resources, Electron, the original HUD avatars/emblems, original graph SFX and
+the R46 executable; development captures and build intermediates are excluded.
+The full ZIP SHA-256 is
+`88da51d1a2c273eef6447e7bd302dad668612deda24c8ecf8f3951587c4e3110`.
+`SHA256SUMS-full.txt`, `reassemble-full.ps1` and `FINAL-QA-v0.2.0.json` are
+attached for verification. This downloader and runtime are distributed as
+release assets, not Git objects in this source snapshot.
+
 ## R37–R46 / main update
 
-The public source snapshot now carries the changes through R46. The historical
-installer directory and tags are left as-is for v0.1.1 and do not download an
-R46 build.
+The public source snapshot now carries the changes through R46. Its
+`installer/` code is updated to v0.2.0/R46; the historical v0.1.1 tag and its
+installer assets remain unchanged and do not download an R46 build.
 
 - R37–R44: Windows SMTC music auto-dance and ownership fixes, restored original
   action/VFX behavior and Idle1 staff drift root-cause fix, client-first Skin7
@@ -102,6 +121,6 @@ R46 build.
   tests, icon manifest and selected text evidence; original Riot HUD textures
   remain outside the repository under `art/forms/` of an authorized package.
 - `native/evidence/` and the full audit corpus remain local. Selected small R46
-  reports are copied to `docs/evidence/` for review. The v0.2.0 GitHub Release
-  is source-only; no installer or binary part upload is performed by this
-  update.
+  reports are copied to `docs/evidence/` for review. v0.2.0 Release assets
+  contain the verified downloader and full runtime parts; the Git tree itself
+  keeps only source, metadata and selected text evidence.

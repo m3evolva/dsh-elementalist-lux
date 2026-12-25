@@ -3,27 +3,57 @@
   <h1>Elementalist Lux DSH · v0.2.0</h1>
   <p><strong>大元素使拉克丝 · 本地 Windows 桌面伴侣</strong><br>Production R46 · Application 1.2.2 · Windows x64</p>
   <p>
-    <img alt="Release v0.2.0 — source snapshot" src="https://img.shields.io/badge/release-v0.2.0-e6c267?style=flat-square">
+    <img alt="Release v0.2.0 — DSH downloader" src="https://img.shields.io/badge/release-v0.2.0-e6c267?style=flat-square">
     <img alt="Production R46" src="https://img.shields.io/badge/production-R46-829ae2?style=flat-square">
     <img alt="Windows x64" src="https://img.shields.io/badge/platform-Windows%2011%20x64-76b7e5?style=flat-square">
     <img alt="Native D3D12 DXR" src="https://img.shields.io/badge/renderer-D3D12%20%2B%20DXR-b39ce8?style=flat-square">
-    <img alt="Source-only release" src="https://img.shields.io/badge/package-source--only-a36c72?style=flat-square">
+    <img alt="DSH downloader + full runtime" src="https://img.shields.io/badge/installer-Windows%20x64-6fa66f?style=flat-square">
   </p>
   <p><strong>十形态原生动作 · 完整事件实例状态机 · 原版图音效 · 原版元素徽记与头像 · 本地语音</strong></p>
 </div>
 
 > [!IMPORTANT]
-> **v0.2.0 是源码版本发布，对应 Production R46（2026-12-26），不附带新的可执行安装包。** 本仓库包含 R37–R46 的已编写源码、测试、文档与脱敏的小型验证证据；原版模型、贴图/头像/徽记、音频、模型权重和原生可执行文件仍不在此公开仓库中。源码快照不能独立运行，需要在获授权的完整本机环境中配置这些资源。
+> **v0.2.0 对应 Production R46（2026-12-26），提供可在 DeepSeek Harness 中安装的下载器与经校验的完整 Windows x64 运行时。** Git 仓库树只保存原创源码、测试、文档与脱敏的小型证据；下载器 `.tgz`、完整运行时分卷、原版模型/贴图/头像/徽记、音频、模型权重和原生可执行文件只作为 **v0.2.0 GitHub Release 资产**发布。请不要把“源码树不含二进制依赖”误认为“没有可用安装器”。
 
 > **这是非官方、非商业的爱好者构建。** Lux / League of Legends 角色模型、原声、提取的游戏数据、原版 UI 纹理与第三方模型权重属于各自权利持有人，不因本项目源码公开而改变许可。这里不授予第三方素材的再分发权；请在权利持有人许可的范围内使用与分享。详见 [NOTICE.md](NOTICE.md) 与 [GITHUB-SOURCE.md](GITHUB-SOURCE.md)。
 
-## 本次版本
+## ⚡ 安装当前版本 v0.2.0（DSH 下载器）
 
-`v0.2.0` 对应 **Production R46 / 应用内部版本 1.2.2**。它把公开源码从 R36 推进到 R46：
+1. 打开 DeepSeek Harness Desktop 的 **插件 → 添加插件**。
+2. 在“包名或地址”填入 v0.2.0 小型下载器地址（约 32 KB）：
+
+   `https://github.com/m3evolva/dsh-elementalist-lux/releases/download/v0.2.0/dsh-elementalist-lux-0.2.0.tgz`
+
+   如果 DSH 的 pnpm 直接拉取 URL 时网络超时，可在 [v0.2.0 Release](https://github.com/m3evolva/dsh-elementalist-lux/releases/tag/v0.2.0) 手动下载该 `.tgz`，再填入它的本地绝对路径。
+3. 安装并启用。首次激活会在后台把完整运行时下载到 `~/.dsh/elementalist-lux`（设置了 `DSH_HOME` 时使用 `$DSH_HOME/elementalist-lux`）。
+4. 在对话中输入 `/lux-install` 查看进度；中断后可再次输入 `/lux-install retry`。下载、逐卷校验、合并、解压和计数通过后会自动加载拉克丝，之后用 `/lux desktop`、`/lux status` 等原有命令。
+
+**不要同时启用 v0.1.1 和 v0.2.0 下载器到同一个 DSH profile。** v0.1.1 只安装历史 R36 运行时，不包含 R43–R46 的修复或原版图音效/图标。
+
+### v0.2.0 下载与校验
+
+| 项目 | 数值 |
+| --- | --- |
+| 小型下载器 | `dsh-elementalist-lux-0.2.0.tgz` · 32,707 bytes · SHA-256 `b594b9117aba6c0e409a27ce2501b748f124122147f87ac3944557109ef09559` |
+| 运行时 ZIP 分卷 | 3 个：`dsh-elementalist-lux-v0.2.0-Windows-x64.zip.part-001` / `part-002` / `part-003` |
+| 分卷字节 | 1,610,612,736 + 1,610,612,736 + 147,487,597 = **3,368,713,069 bytes（约 3.37 GB）** |
+| 重组后的完整 ZIP SHA-256 | `88da51d1a2c273eef6447e7bd302dad668612deda24c8ecf8f3951587c4e3110` |
+| 解压后的干净运行时 | **2,193 个文件 / 3,935,954,089 bytes（约 3.94 GB）** |
+| 下载安装临时空间 | 分卷+整包约 6.74 GB；解压时 ZIP+内容约 7.31 GB；建议预留 **至少 12 GB**；成功后只保留运行时 |
+| 恢复/核查文件 | Release 内 `SHA256SUMS-full.txt`、`reassemble-full.ps1`、`FINAL-QA-v0.2.0.json` |
+
+- 下载器逐卷核对 SHA-256，合并后核对整体 SHA-256，再用 Windows 自带 `tar.exe` 解压并核对文件数与总字节；支持断点续传，哈希错误的缓存会被舍弃。
+- 运行时校验标记匹配 `v0.2.0` 的 ZIP 哈希时，后续激活直接复用，不重复下载。
+- 手动路线：下载三卷和 `reassemble-full.ps1` 到同一目录，运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\reassemble-full.ps1`；脚本核对三卷与完整 ZIP 哈希。完整下载器说明见 [installer/README.md](installer/README.md)。
+- 完整运行时是**干净运行包**：包含全部模型/本地语音/LLM/Electron/原版 HUD 图标/原版图音效及运行记录，不包含开发截图语料、旧构建基线、编译中间体或多个候选 exe。
+
+## v0.2.0 / R46 更新内容
+
+`v0.2.0` 对应 **Production R46 / 应用内部版本 1.2.2**，把发布内容从 R36 推进到 R46：
 
 - **R46 — 粒子 / 可见性事件实例状态机**：原生窗口路径按真实播放边界维护实例；`mIsLoop=false` 首轮触发后跨 loop 存续，`mIsLoop=true` 每轮回绕停止旧实例并在原始 start frame 重发；`mEndFrame`、`kill=true`、`kill=false` 自然尾段、淡出旧 clip 投递事件、零时长 start=end 事件均按原版语义处理。可见性 mask 在形态模型存续期间保持，重载模型才复位。
-- **R46 — 原版元素图标与头像**：Forms 标签使用从原版 `elementalluxui_atlas` 顶行无损裁出的十形态元素徽记；右键面板左上角显示当前形态的官方圆形头像，**只显示头像，不叠加元素徽记**。原版 HUD 文件随授权完整包本地部署，公开源码只含代码、清单与测试。
-- **R45 — 原版图音效**：解析 Skin7 图 SoundEventData → Wwise SFX bank；原生按动画时钟发出 play/stop 序列，桌面 overlay 用 WebAudio 播放本地原版 Opus；Desk 提供「原版图音效」开关。原始 121 个 OPUS 文件不在此仓库。
+- **R46 — 原版元素图标与头像**：Forms 标签使用从原版 `elementalluxui_atlas` 顶行无损裁出的十形态元素徽记；右键面板左上角显示当前形态的官方圆形头像，**只显示头像，不叠加元素徽记**。原版 HUD 文件位于 v0.2.0 完整运行时中，公开 Git 树只含代码、清单与测试。
+- **R45 — 原版图音效**：解析 Skin7 图 SoundEventData → Wwise SFX bank；原生按动画时钟发出 play/stop 序列，桌面 overlay 用 WebAudio 播放本地原版 Opus；Desk 提供「原版图音效」开关。121 个原版 Opus 文件位于 v0.2.0 完整运行时中。
 - **R37–R44 — 音乐自动舞动与动作/动画回归**：Windows SMTC 音乐会话驱动的舞蹈及所有权修复、原版线性混合表与同动作重触发、动作根锚定/握杖近似撤销、Idle1 法杖与裙摆漂移修复、R39 的 62 项混合分类等。
 
 逐项证据与限制见 [PRODUCTION.md](PRODUCTION.md)、[native/SKIN07-CLIENT-GAPS.md](native/SKIN07-CLIENT-GAPS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
@@ -37,32 +67,13 @@
 | **循环与结束帧** | `mIsLoop=true` 回绕停旧、下一 pass 原帧重发；`mEndFrame`/零时长事件在正确 update 触发；旧 clip 已循环过再淡出不会重放首轮-only 事件 |
 | **可见性** | SubmeshVisibility 的原始 hideMask 持久；结束、循环、回切 Idle 都不回滚，只在换/重载形态模型时复位 |
 | **原版图音效** | Wwise 事件时序 + 默认 true 的 loop/kill 语义；121 个本地 Opus（68 SFX 变体 + 53 个中文形态原声 take）；WebAudio 并发混音、精确 stop、持久开关 |
-| **原版界面素材** | Forms 十形态原版徽记；面板左上角当前形态圆形头像，最终版仅头像不叠加徽记；素材来源、裁剪和 SHA-256 在授权包 `art/forms/manifest.json` |
+| **原版界面素材** | Forms 十形态原版徽记；面板左上角当前形态圆形头像，最终版仅头像不叠加徽记；素材来源、裁剪和 SHA-256 在完整运行时 `art/forms/manifest.json` |
 
-## 源码与完整运行包
+## 源码树、授权完整包与历史版本
 
-公开仓库按原有快照规则只保存可审计的原创代码与文档。[`.gitignore`](.gitignore) 明确排除：
+公开 Git 树按原有快照规则只保存可审计的原创代码与文档，[`.gitignore`](.gitignore) 排除模型/原始媒体/生成运行时/权重/完整证据语料。因此 clone 源码树本身不能直接运行；**正常安装请使用上面的 v0.2.0 DSH 下载器**，它从同一仓库的 Release 取得已授权的完整运行包。R46 的脱敏 JSON 证据位于 [`docs/evidence/`](docs/evidence/)（`r46-event-instances.json`、`r46-form-icons.json`、`r46-graph-sfx-regression.json`、`r46-window-metrics.json`）。
 
-- 原版模型/纹理/语音/音频等第三方素材，包括 `art/` 与 `art/forms/` 中的原版头像和徽记；
-- `native/assets/`、`native/build/`、`models/`、`runtime/` 等生成或运行时资源；
-- 权重、可执行文件、测试 profile 与 `native/evidence/` 的完整证据语料。
-
-因此 clone 本仓库后不能直接运行完整桌宠；需从已授权的本地完整包取得上述资源。选入公开仓库的 R46 验证摘要位于：
-
-- [`docs/evidence/r46-event-instances.json`](docs/evidence/r46-event-instances.json)
-- [`docs/evidence/r46-form-icons.json`](docs/evidence/r46-form-icons.json)
-- [`docs/evidence/r46-graph-sfx-regression.json`](docs/evidence/r46-graph-sfx-regression.json)
-- [`docs/evidence/r46-window-metrics.json`](docs/evidence/r46-window-metrics.json)
-
-## 安装与下载
-
-### 当前版本 v0.2.0
-
-**v0.2.0 没有 GitHub Release 二进制资产；只有源码标签/归档。** 当前的自动安装器、`.tgz` 和分卷仍属于历史 **v0.1.1 / R36**，不会安装 R43–R46 的修复。R46 已在本地授权的完整 Windows 环境中安装并验证；源码发布不把这套第三方资产重新分发到 GitHub。
-
-### 历史二进制版本 v0.1.1 / R36
-
-旧的 v0.1.1 安装器与校验分卷原样保留在该历史 Release，供已有授权的用户使用： [v0.1.1 Release](https://github.com/m3evolva/dsh-elementalist-lux/releases/tag/v0.1.1)。它不含 R46 的原版图音效、事件状态机或元素图标界面。安装前请确认不会把下载器版本与当前通过本地目录链接的 1.2.2 安装到同一个 DSH profile。
+历史 **v0.1.1 / R36** 安装器与校验分卷原样保留供已有用户使用：[v0.1.1 Release](https://github.com/m3evolva/dsh-elementalist-lux/releases/tag/v0.1.1)。它不含 R46 的原版图音效、事件状态机或元素图标界面；新安装请使用 v0.2.0。
 
 ## 验证摘要
 
@@ -71,28 +82,29 @@
 | R46 `--selftest-event-instances` | **9/9**：Dance avatar 跨 loop 同实例、clip-stop kill；Q q_cas 尾段；Ice R r_avatar2 跨界自然结束；可见性持久/重载复位；淡出 source 事件；default-true loop 重发；零时长 Start→End；previous clip 保持首轮 only |
 | R46 既有全量原生自测 | 全部通过，无失败项 |
 | R39 真实窗口混合回归 | 在 R46 候选通过 |
-| 已安装 R46 真实 Electron 窗口 | 原版图音效 smoke：121 解码 / 7 播放 / 2 停止；事件实例 peak alive=2、rendered=2；Dance ghost 持续有绘制 |
+| 原版图音效 smoke | 121 解码 / 7 播放 / 2 停止；事件实例 peak alive=2、rendered=2；Dance ghost 持续有绘制 |
 | 原版图标 UI | 十 Forms 徽记与头像均加载；真实切到 Water 后头像/高亮同步；header 仅 1 张头像图、无徽记叠层 |
+| **v0.2.0 下载器真实安装流程** | npm-packed `.tgz` 内实际下载器代码：curl 下载三卷 → 逐卷 SHA-256 → 合并并校验完整 ZIP → Windows `tar.exe` 解压 → **2,193 文件 / 3,935,954,089 bytes** → 写入完成标记 → 二次激活直接复用；回环镜像整链 **PASS** |
+| **安装器解压产物复测** | 解压出的运行时上 `--selftest-event-instances` **9/9**；真实 Electron overlay 图标/头像回归通过；native exe SHA-256 与发布一致 |
 | 本次安装的 native 运行时 | 1,196,544 bytes，SHA-256 `bbd615ceb3b5fed36b731974c3fedcd2b8caa724ac45e2212eca43fabf950207` |
 
-公开证据为脱敏 JSON；完整 trace、截图与本地自测输出保留在已授权工作环境。
+完整安装器 QA 见 Release 的 [FINAL-QA-v0.2.0.json](https://github.com/m3evolva/dsh-elementalist-lux/releases/download/v0.2.0/FINAL-QA-v0.2.0.json)。
 
 ## 运行要求与使用
 
 - Windows 11 x64；原生角色窗口使用 D3D12，DXR 需兼容 GPU/驱动。
-- DeepSeek Harness 插件、已授权的十形态完整包、本地语音引擎与 Electron/Chromium 依赖需按完整包说明配置。
-- 右键透明交互面板：**Forms（形态）** 切换十形态并使用原版元素徽记；**Actions** 触发原生动作与皮肤法术；**Voice** 管理本地语音；**Desk** 管理注视、音乐自动舞动、原版图音效、自主移动与窗口。
-- 面板左上角圆形头像是当前形态；元素小徽记保留在 Forms 按钮中，不叠在头像上。
-- 图音效默认开，可随时在 Desk 关闭并持久化；关闭会立即停止当前音效节点。
+- v0.2.0 下载器运行在 DeepSeek Harness 中；它首次下载完整运行时，需要能访问 GitHub Releases 的网络、Windows 自带 `curl.exe`/`tar.exe` 和足够磁盘空间。若仓库设为私有，公开免认证下载将不可用。
+- 右键透明交互面板：**Forms（形态）** 切换十形态并使用原版元素徽记；**Actions** 触发原生动作与皮肤法术；**Voice** 管理本地语音；**Desk** 管理注视、音乐自动舞动、原版图音效、自主移动与窗口。面板左上角只显示当前形态圆形头像，不叠元素徽记。
+- 图音效默认开，可随时在 Desk 关闭并持久化。
 
 ## 隐私、来源与限制
 
 - 屏幕理解按需在本机处理，不上传截图；本地语音/人格模型可离线；不包含 API Key 或个人 profile。
-- 原版图音效与 HUD 头像/徽记来自授权客户端素材；本地提取/转换工具及来源见 [NOTICE.md](NOTICE.md)，公开仓库不托管这些原版媒体。
+- 原版图音效与 HUD 头像/徽记来自授权客户端素材；本地提取/转换工具及来源见 [NOTICE.md](NOTICE.md)。公开 Git 源码树不托管这些原版媒体，v0.2.0 Release 的完整运行时按既有非官方爱好者构建的权利边界分发。
 - 仍不宣称严格完整客户端机制全等：泛型 Selector/Sequencer/Parametric 图解释器、正常步态 Run_Variation、原版 TURN 精度、Idle_In 产品例外、viewer 全 clip 补齐与 R36 有意近似仍列在 [native/SKIN07-CLIENT-GAPS.md](native/SKIN07-CLIENT-GAPS.md)。产品目标形态转场仍用 destination-rig 入场 clip。
 - 离线单帧 capture 为稳定截图仍使用 stateless 取样；实际桌面窗口走 R46 实例状态机。
 
 <div align="center">
   <h3>✨ Elementalist Lux DSH v0.2.0 · Production R46 ✨</h3>
-  <p><sub>Unofficial private fan build. Application 1.2.2 · Production R46 · v0.2.0 source-only release · No endorsement or public redistribution rights for third-party assets claimed.</sub></p>
+  <p><sub>Unofficial private fan build. Application 1.2.2 · Production R46 · v0.2.0 DSH installer + full runtime release · No endorsement or public redistribution rights for third-party assets claimed.</sub></p>
 </div>

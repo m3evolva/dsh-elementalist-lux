@@ -1,14 +1,25 @@
 # Changelog
 
-## v0.2.0 — R46 source snapshot (2026-12-26)
+## v0.2.0 — R46 · DSH downloader + full runtime (2026-12-26)
 
-This is a tagged **source-only** release for production revision R46. The
-v0.1.0/v0.1.1 tags and their historical installer/binary assets remain
-unchanged; v0.2.0 has no installer, runtime executable or original media
-attachments. Application internal version remains 1.2.2.
+This release delivers production revision R46 and application internal version
+1.2.2 as a small DeepSeek Harness downloader plus a checksummed full Windows
+x64 runtime. The v0.1.0/v0.1.1 tags and their historical R35/R36 installer and
+binary assets remain unchanged. Original media/binaries are Release assets and
+are not committed to the public source tree.
 
 ### Added
 
+- **v0.2.0 DSH downloader and full runtime package.** The npm-packed
+  `dsh-elementalist-lux-0.2.0.tgz` (32,707 bytes, SHA-256
+  `b594b9117aba6c0e409a27ce2501b748f124122147f87ac3944557109ef09559`)
+  downloads three same-Release parts totaling 3,368,713,069 bytes, verifies
+  each part and the reassembled ZIP SHA-256
+  `88da51d1a2c273eef6447e7bd302dad668612deda24c8ecf8f3951587c4e3110`,
+  extracts with Windows `tar.exe`, then verifies 2,193 files /
+  3,935,954,089 bytes before activation. Downloader code and versioned archive
+  constants are updated from v0.1.1/R36; `SHA256SUMS-full.txt`,
+  `reassemble-full.ps1` and `FINAL-QA-v0.2.0.json` are attached.
 - R46: Skin7 particle and SubmeshVisibility event-instance state machine on the
   live native window path. It separates per-pass instances, preserves
   `mIsLoop=false` effects across wraps, stops and respawns `mIsLoop=true`
@@ -44,6 +55,12 @@ attachments. Application internal version remains 1.2.2.
   icon test passing on the locally installed runtime.
 - Installed R46 native executable: 1,196,544 bytes, SHA-256
   `bbd615ceb3b5fed36b731974c3fedcd2b8caa724ac45e2212eca43fabf950207`.
+- v0.2.0 downloader end-to-end install test from the npm-packed `.tgz`:
+  downloaded the three release-identical parts over loopback HTTP with curl,
+  verified all hashes, reassembled, extracted with `tar.exe`, measured the
+  runtime, and confirmed the completion marker and second-activation reuse.
+  The installed runtime passed R46 `--selftest-event-instances` (9/9) and the
+  real Electron overlay avatar/icon smoke test.
 
 ## v0.1.1 — 2026-12-23
 

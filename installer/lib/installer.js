@@ -12,32 +12,32 @@ import { execFileSync, spawn } from 'node:child_process'
 import { pipeline } from 'node:stream/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 
-export const RELEASE = 'v0.1.1'
-export const PACKAGE_VERSION = '0.1.1'
+export const RELEASE = 'v0.2.0'
+export const PACKAGE_VERSION = '0.2.0'
 export const REPOSITORY = 'm3evolva/dsh-elementalist-lux'
 export const RELEASE_BASE_URL = `https://github.com/${REPOSITORY}/releases/download/${RELEASE}`
 
-export const ARCHIVE_NAME = 'dsh-elementalist-lux-v0.1.1-Windows-x64.zip'
-export const ARCHIVE_BYTES = 3839623189
-export const ARCHIVE_SHA256 = 'bffea3113c68021adf4b303222bc32cc28b88716aa3478475d983a74028c723b'
+export const ARCHIVE_NAME = 'dsh-elementalist-lux-v0.2.0-Windows-x64.zip'
+export const ARCHIVE_BYTES = 3368713069
+export const ARCHIVE_SHA256 = '88da51d1a2c273eef6447e7bd302dad668612deda24c8ecf8f3951587c4e3110'
 export const RUNTIME_ROOT_NAME = 'dsh-elementalist-lux'
-export const RUNTIME_FILES = 14280
-export const RUNTIME_BYTES = 6460003160
+export const RUNTIME_FILES = 2193
+export const RUNTIME_BYTES = 3935954089
 export const PARTS = Object.freeze([
   {
     name: `${ARCHIVE_NAME}.part-001`,
     bytes: 1610612736,
-    sha256: '33851eadead09829be474bc91be3cbc743accff392653d8aa57dc890b1c92674',
+    sha256: '5c94261edffc174aec3ad9111e60786a3b032bde743c75648cd4e4efd922c45e',
   },
   {
     name: `${ARCHIVE_NAME}.part-002`,
     bytes: 1610612736,
-    sha256: '149cc5148e20e7bfb81178ae89e5a59dec6272cd99eca9d3f3cbb8d91b64fb45',
+    sha256: '2dc3df637c9590236b89e3c659476df2ae83ba8b1d9166e71bca868b050212dd',
   },
   {
     name: `${ARCHIVE_NAME}.part-003`,
-    bytes: 618397717,
-    sha256: '8aaab581ab41f7d59dcb6884ab5b612f9c9605e38942a26b7fb3252381353c78',
+    bytes: 147487597,
+    sha256: 'b715386ed26bc17443c414e6cae9767f8c66eeae657f938c32966acd36b19b15',
   },
 ])
 export const TOTAL_DOWNLOAD_BYTES = PARTS.reduce((sum, part) => sum + part.bytes, 0)
@@ -111,7 +111,7 @@ export function describeStatus(status) {
   }
   if (status.phase === 'downloading' || status.phase === 'verifying' || status.phase === 'reassembling' || status.phase === 'extracting' || status.phase === 'starting') {
     lines.push(`总进度：${describeBytes(status.downloadedBytes || 0)} / ${describeBytes(status.totalBytes || TOTAL_DOWNLOAD_BYTES)}`)
-    lines.push('首次安装需下载约 3.84 GB；完成后会自动校验、解压并加载拉克丝。可稍后再次输入 /lux-install 查看。')
+    lines.push(`首次安装需下载约 ${(TOTAL_DOWNLOAD_BYTES / 1e9).toFixed(2)} GB；完成后会自动校验、解压并加载拉克丝。可稍后再次输入 /lux-install 查看。`)
   }
   if (status.phase === 'ready') {
     lines.push(`运行时目录：${status.installDir}`)
@@ -464,8 +464,8 @@ async function ensureArchive(paths, reporter, signal) {
 
   const temporary = `${zipPath}.assembling`
   rmSync(temporary, { force: true })
-  reporter.update({ phase: 'reassembling', message: '正在合并三个已校验的下载分卷…', percent: 100 })
-  reporter.log('Reassembling three verified parts into the full ZIP')
+  reporter.update({ phase: 'reassembling', message: `正在合并 ${PARTS.length} 个已校验的下载分卷…`, percent: 100 })
+  reporter.log(`Reassembling ${PARTS.length} verified parts into the full ZIP`)
   let handle = null
   let written = 0
   try {
@@ -572,7 +572,7 @@ async function extractAndActivate(paths, zipPath, reporter, signal) {
   cleanupStaleStaging(paths)
   const staging = join(paths.installationsDir, `.staging-${RELEASE}-${process.pid}-${Date.now()}`)
   mkdirSync(staging, { recursive: true })
-  reporter.update({ phase: 'extracting', message: '正在解压完整运行时（约 6.46 GB，可能需要几分钟）…', percent: 100, currentAsset: null })
+  reporter.update({ phase: 'extracting', message: `正在解压完整运行时（约 ${(RUNTIME_BYTES / 1e9).toFixed(2)} GB，可能需要几分钟）…`, percent: 100, currentAsset: null })
   reporter.log(`Extracting ${zipPath} -> ${staging}`)
   try {
     await extractZip(zipPath, staging, signal)
@@ -665,7 +665,7 @@ export async function prepareRuntime(options = {}) {
       completed += part.bytes
     }
     const zipPath = await ensureArchive(paths, reporter, signal)
-    reporter.update({ phase: 'verifying', message: '三个分卷及完整 ZIP 均已通过 SHA-256 校验。', percent: 100, currentAsset: null })
+    reporter.update({ phase: 'verifying', message: `${PARTS.length} 个分卷及完整 ZIP 均已通过 SHA-256 校验。`, percent: 100, currentAsset: null })
     const runtimeDir = await extractAndActivate(paths, zipPath, reporter, signal)
     return { runtimeDir, paths, reused: false, reporter }
   } catch (error) {
