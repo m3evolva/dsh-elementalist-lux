@@ -1,10 +1,11 @@
 # Source snapshot — Elementalist Lux DSH
 
-This directory is the authored-source snapshot on `main`. The `v0.1.0` and
-`v0.1.1` tags remain historical snapshots for production revisions R35 and
-R36. Current `main` advances the source through **R46 (2026-12-26)**, still
-for application version 1.2.2. R46 is an installed local audit candidate; no
-new binary GitHub Release or tag is implied by this source push.
+This directory is the authored-source snapshot for **v0.2.0**, production
+revision **R46 (2026-12-26)**, still for application version 1.2.2. The
+`v0.1.0` and `v0.1.1` tags remain historical snapshots for production
+revisions R35 and R36. **v0.2.0 is a source-only release:** it has no binary
+installer, runtime executable or original media attachments. R46 is installed
+and verified only in an authorized local full package.
 
 ## What is here
 
@@ -48,8 +49,8 @@ open-source redistribution.
 
 1. Start from an authorized full Windows package matching the target revision
    on Windows 11 x64. Verify its archive against the release checksums. The
-   `v0.1.1` tag corresponds to R36; current `main` corresponds to the local
-   R46 candidate and is not provisioned by the historical v0.1.1 installer.
+   `v0.1.1` tag corresponds to R36; `v0.2.0` corresponds to the local R46
+   source snapshot and is not provisioned by the historical v0.1.1 installer.
 2. Provision the Node dependencies described by `package.json`, plus the
    bundled Windows x64 Electron/llama.cpp/S1-mini runtimes. Model and runtime
    binaries are not downloaded by this source archive.
@@ -101,5 +102,6 @@ R46 build.
   tests, icon manifest and selected text evidence; original Riot HUD textures
   remain outside the repository under `art/forms/` of an authorized package.
 - `native/evidence/` and the full audit corpus remain local. Selected small R46
-  reports are copied to `docs/evidence/` for review. No new GitHub release or
-  binary part upload is performed by this source update.
+  reports are copied to `docs/evidence/` for review. The v0.2.0 GitHub Release
+  is source-only; no installer or binary part upload is performed by this
+  update.

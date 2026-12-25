@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased — source on `main` through R46 (2026-12-26)
+## v0.2.0 — R46 source snapshot (2026-12-26)
 
-This is a source-only update to `main`, not a tagged binary release. The
-v0.1.0/v0.1.1 tags and historical installer assets remain unchanged.
+This is a tagged **source-only** release for production revision R46. The
+v0.1.0/v0.1.1 tags and their historical installer/binary assets remain
+unchanged; v0.2.0 has no installer, runtime executable or original media
+attachments. Application internal version remains 1.2.2.
 
 ### Added
 

@@ -2,7 +2,7 @@
 
 状态：**已安装到 DeepSeek Harness `desktop` profile 并运行**（R46 于 2026-12-26 01:00 本地更新重载（首装 00:56），Asia/Shanghai）。  
 生产版本：`dsh-elementalist-lux@1.2.2`。  
-当前原生运行时：`native/build/lux-native-runtime.exe`，SHA-256 `bbd615ceb3b5fed36b731974c3fedcd2b8caa724ac45e2212eca43fabf950207`（1,196,544 bytes，R46，2026-12-26）。R46 接通 Skin7 粒子与 SubmeshVisibility 的完整窗口实例状态机，并加入十形态原版元素徽记与圆形头像 UI；R45 原版图音效、R44/R39/R36 既有行为保留。**本包仍是本地安装的审计候选，不是完整泛型图执行器，也未发布 GitHub Release。**
+当前原生运行时：`native/build/lux-native-runtime.exe`，SHA-256 `bbd615ceb3b5fed36b731974c3fedcd2b8caa724ac45e2212eca43fabf950207`（1,196,544 bytes，R46，2026-12-26）。R46 接通 Skin7 粒子与 SubmeshVisibility 的完整窗口实例状态机，并加入十形态原版元素徽记与圆形头像 UI；R45 原版图音效、R44/R39/R36 既有行为保留。**本包是已安装的 v0.2.0 / R46 源码对应的本地构建。GitHub v0.2.0 是仅源码 Release，不含二进制、原版 HUD/模型/音频资产或安装器；本项目不是完整泛型图执行器。**
 
 ## 已安装与重载
 
@@ -11,7 +11,7 @@
 - 实机最终运行：Electron 主进程 → 原生 D3D12 窗口（标题 `Elementalist Lux - Light - D3D12 / DXR`，响应正常）＋独立透明交互 overlay（标题 `Elementalist Lux · Interactive overlay`）＋本地 S1-mini worker。活动 Vox worker = 0。
 - 现场证据：[installed-profile.json](native/evidence/production/installed-profile.json)。overlay 位于 native 之上（Win32 topmost z-order），两窗口位置重合；真实拖动后 native HWND 矩形随 overlay 同步改变。
 
-## R46：P0 粒子/可见性事件实例状态机 + 原版元素图标/头像（已本地安装，未发布）
+## R46：P0 粒子/可见性事件实例状态机 + 原版元素图标/头像（已本地安装；v0.2.0 为仅源码 GitHub Release）
 
 - **一手字段边界**：复查全部 76 条 ParticleEventData 的原始 key，只有 mName/mEffectKey/mStartFrame/mEndFrame/mIsLoop/mIsKillEvent/mIsDetachable/mParticleEventDataPairList。`mAdditionalKillConfig`、`mScalePlaySpeedWithAnimation`、`scale`、`SkipIfPastEndFrame`、`mFireIfAnimationEndsEarly`、mTargetBoneName 均未出现（走默认）。18 条 SubmeshVisibility 只有 hide list；本皮肤没有 delayed-kill、速度缩放粒子或 show-list 数据，不虚构字段。
 - **原生事件实例状态机（`lux_animation.*` / `lux_engine.*` / `lux_main.cpp`）**：AnimationPlayer 在真实播放边界发出 Start / EndFrame / LoopBoundary / ClipStop 信号；当前 clip 与正在淡出的 previous clip 都推进并投递事件（`previousTrack`/previousGeneration/previousLoopPass）。NativeEngine 为每次触发分配独立 serial、generation、bornWall；从原版 emitter 的 delay/life/until 估算自然寿命。mIsLoop=false 只首轮触发且效果跨 wrap 继续；mIsLoop=true 在 wrap 先停旧实例、下一 pass 到原 frame 重发；mEndFrame 到时立即停（含 start=end 同时开始/结束）；kill=true 在自然结束/替换/淡出结束停；kill=false 保留到自身寿命结束。效果 age 用墙钟/效果时钟，不随 clip wrap 归零；mScale=false 默认就是正常速度。窗口路径 `rd.eventInstances=true`；旧 stateless `[start,end)` 仅保留给离线 capture/seek 的单帧复现。
@@ -21,7 +21,7 @@
 - **UI 接入**：右键面板左上角只显示当前形态的官方圆形头像（46px，无叠加元素徽记；用户后续小改动明确取消叠层）；原版元素徽记只保留在 Forms 标签的十个按钮（25px，替代纯色圆点）。切换形态后左侧头像与 Forms 高亮同步更新（真实切到 Water 的截图为证）；实测 header 只有1个 img、无 #formEmblem/.form-emblem。未改变其他菜单/聊天/音效入口。证据 `native/evidence/production/r46-form-icons/report.json` 与 `forms-light.png`、`forms-water.png`。
 - **回归证据**：已安装 R46 上 `--selftest-event-instances --out-dir native/evidence/production/r46-event-instances` 9/9：dance avatar同实例跨loop、Dance_Loop clip-stop kill、Q kill=false尾段、Ice R尾段跨clip自然结束、可见性持久/换形态复位、淡出旧clip投递事件、mIsLoop真重发、零时长Start+End同update、已循环过的previous clip在fade中仍保持mIsLoop=false首轮only。候选 `--selftest-all` 既有全量自测全部通过（15个 passed:true，无 false）；R39真实窗口smoke在R46候选通过。已安装窗口 audio smoke 复跑通过：121解码/7播放/2停止；R46 metrics 显示 peakEventAlive=2、eventActiveFrames=432、peakEventRendered=2，Dance期间 danceGhostFrames=388、maxDanceGhostDraws=16；R46证据另存 `native/evidence/production/r46-regression/graph-sfx/`，R45历史证据仍保留原hash f3f0。
 - **仍未覆盖（不属于本次 P0 实例状态机）**：产品目标形态转场仍播 destination-rig 入场 clip，并不插入原版 Transform_Start_* 粒子轨；泛型 Selector/Sequencer/Parametric 解释器、Run_Variation正常步态、原版 TURN 精度、Idle_In 产品例外、viewer全clip及 R36有意近似仍未变。旧 capture 单帧管线为复现性保留stateless路径；真实窗口与桌面行为走R46 stateful路径。严格完整客户端机制全等仍不宣称。
-## R45：原版 Skin7 图音效端到端（已本地安装，未发布 GitHub Release）
+## R45：原版 Skin7 图音效端到端（当轮本地安装；历史二进制未单独发布）
 
 - **范围与预算**：原版图每形态 69 条 SoundEventData（42 个唯一 `mSoundName`；`mIsLoop`/`mIsKillEvent` 省略时默认 true）。修复 `extract-client-relationships.mjs` 把省略值导出为 false 的问题并重新生成 `native/assets/runtime/lux-actions.bin`（SHA-256 `0fd31eaf29c037ba9d17e220e5484c1bdf43af3a9cbb9aa5c29ff0780f38204a`；仍 790 track / 1630 event / 37 mount）。运行时按正确 flags 处理每轮重触发、首轮 only 与 clip 停止 kill。
 - **Wwise/SFX 一手机制**：KR、CN 的 `Lux_Skin07_SFX_events.bnk` / `Lux_Skin07_SFX_audio.bnk` 全字节一致（events `5c07d0ef…`、audio `cf0b6eea…`；314 个内嵌 WEM）。图里的 `Play_sfx_Lux_*` 是脚本别名，真实 Wwise 事件名是 `Play_sfx_LuxSkin07_*`；32/33 个 SFX 名匹配到 CAkEvent，含 Gear_0..9 切换变体，映射回十形态。`Play_sfx_LuxSkin07_Recall_leadout` 在原始 SFX bank 里没有 CAkEvent，保留为未解析，不伪造音频。9 个 `Play_vo_LuxSkin07_*_Unique2DTransform` 来自本机 zh_CN 原始本地化 bank，共 53 个原始 take。
