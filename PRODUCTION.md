@@ -2,7 +2,7 @@
 
 状态：**已安装到 DeepSeek Harness `desktop` profile 并运行**（R46 于 2026-12-26 01:00 本地更新重载（首装 00:56），Asia/Shanghai）。  
 生产版本：`dsh-elementalist-lux@1.2.2`。  
-当前原生运行时：`native/build/lux-native-runtime.exe`，SHA-256 `bbd615ceb3b5fed36b731974c3fedcd2b8caa724ac45e2212eca43fabf950207`（1,196,544 bytes，R46，2026-12-26）。R46 接通 Skin7 粒子与 SubmeshVisibility 的完整窗口实例状态机，并加入十形态原版元素徽记与圆形头像 UI；R45 原版图音效、R44/R39/R36 既有行为保留。**本包是已安装的 v0.2.0 / R46 源码对应的本地构建。GitHub v0.2.0 是仅源码 Release，不含二进制、原版 HUD/模型/音频资产或安装器；本项目不是完整泛型图执行器。**
+当前原生运行时：`native/build/lux-native-runtime.exe`，SHA-256 `bbd615ceb3b5fed36b731974c3fedcd2b8caa724ac45e2212eca43fabf950207`（1,196,544 bytes，R46，2026-12-26）。R46 接通 Skin7 粒子与 SubmeshVisibility 的完整窗口实例状态机，并加入十形态原版元素徽记与圆形头像 UI；R45 原版图音效、R44/R39/R36 既有行为保留。**本包是已安装的 v0.2.0 / R46 源码对应的本地构建。GitHub v0.2.0 Release 已提供 DSH 下载器 `dsh-elementalist-lux-0.2.0.tgz` 和经 SHA-256 校验的完整 Windows x64 R46 运行时分卷（2,193 文件 / 3,935,954,089 bytes）；Git 源码树仍不含这些二进制、原版 HUD/模型/音频资产。本项目不是完整泛型图执行器。**
 
 ## 已安装与重载
 
@@ -11,7 +11,7 @@
 - 实机最终运行：Electron 主进程 → 原生 D3D12 窗口（标题 `Elementalist Lux - Light - D3D12 / DXR`，响应正常）＋独立透明交互 overlay（标题 `Elementalist Lux · Interactive overlay`）＋本地 S1-mini worker。活动 Vox worker = 0。
 - 现场证据：[installed-profile.json](native/evidence/production/installed-profile.json)。overlay 位于 native 之上（Win32 topmost z-order），两窗口位置重合；真实拖动后 native HWND 矩形随 overlay 同步改变。
 
-## R46：P0 粒子/可见性事件实例状态机 + 原版元素图标/头像（已本地安装；v0.2.0 为仅源码 GitHub Release）
+## R46：P0 粒子/可见性事件实例状态机 + 原版元素图标/头像（已本地安装；v0.2.0 已发布 DSH 下载器与完整 R46 运行时）
 
 - **一手字段边界**：复查全部 76 条 ParticleEventData 的原始 key，只有 mName/mEffectKey/mStartFrame/mEndFrame/mIsLoop/mIsKillEvent/mIsDetachable/mParticleEventDataPairList。`mAdditionalKillConfig`、`mScalePlaySpeedWithAnimation`、`scale`、`SkipIfPastEndFrame`、`mFireIfAnimationEndsEarly`、mTargetBoneName 均未出现（走默认）。18 条 SubmeshVisibility 只有 hide list；本皮肤没有 delayed-kill、速度缩放粒子或 show-list 数据，不虚构字段。
 - **原生事件实例状态机（`lux_animation.*` / `lux_engine.*` / `lux_main.cpp`）**：AnimationPlayer 在真实播放边界发出 Start / EndFrame / LoopBoundary / ClipStop 信号；当前 clip 与正在淡出的 previous clip 都推进并投递事件（`previousTrack`/previousGeneration/previousLoopPass）。NativeEngine 为每次触发分配独立 serial、generation、bornWall；从原版 emitter 的 delay/life/until 估算自然寿命。mIsLoop=false 只首轮触发且效果跨 wrap 继续；mIsLoop=true 在 wrap 先停旧实例、下一 pass 到原 frame 重发；mEndFrame 到时立即停（含 start=end 同时开始/结束）；kill=true 在自然结束/替换/淡出结束停；kill=false 保留到自身寿命结束。效果 age 用墙钟/效果时钟，不随 clip wrap 归零；mScale=false 默认就是正常速度。窗口路径 `rd.eventInstances=true`；旧 stateless `[start,end)` 仅保留给离线 capture/seek 的单帧复现。
