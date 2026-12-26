@@ -1584,6 +1584,10 @@ void NativeEngine::renderFrame(const RenderFrameDesc& desc, CapturedFrame* captu
             animator.sampleClipPose(animator.currentClip,1.,fire);
             animator.buildWorld(fire,launch);
             source=launch[weapon];
+            // The release cache is sampled in canonical character space. The
+            // live skeleton above has already received desc.facingYaw, so the
+            // cached Weapon transform must receive the same Y-axis turn.
+            if(std::abs(desc.facingYaw)>.0001f)source=mul(rotationEulerDeg(0,desc.facingYaw,0),source);
         }
         lastCast=luxvfx::computeCast(float(animator.currentTime),cfg.width,cfg.height,source,world[body],desc.angryR,desc.frameCharacter?standingPixels:0.f);
         usedPortrait=true; camera=lastCast.camera; frameVP=lastCast.viewProj; ivp=inverse4(frameVP);

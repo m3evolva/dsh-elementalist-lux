@@ -1,5 +1,7 @@
 # Source snapshot — Elementalist Lux DSH
 
+> **R47 / v0.2.1 update (2026-12-26):** current release assets are v0.2.1; R47 fixes mixed zh/en reference routing, normal R canonical Spell4 cast orientation, and strictly post-Play voice→action synchronization. Native SHA-256 `d4475a52113adca89d5e4fc6c685a522aa211c95a0cb50435f244a85ebf608d9`. See CHANGELOG and docs/evidence/r47-verification.json. The v0.2.0 release remains historical.
+
 This directory is the authored-source snapshot for **v0.2.0**, production
 revision **R46 (2026-12-26)**, still for application version 1.2.2. The
 `v0.1.0` and `v0.1.1` tags remain historical snapshots for production

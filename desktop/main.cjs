@@ -392,12 +392,16 @@ function notify(text){
   if(overlayReady||process.env.LUX_SPEECH_TEST==='1'||typeof Notification!=='function')return
   try{if(Notification.isSupported())new Notification({title:'Lux · '+form,body:String(text).slice(0,180),silent:true}).show()}catch{}
 }
-function playWav(file,onStart){
+function playWav(file,onStart,durationMs){
   return new Promise((resolve,reject)=>{
     const quoted=file.replace(/'/g,"''")
-    // Load the entire prepared WAV first. Only the successful Load() marker may
-    // reveal words; no wall-clock fallback is allowed to start the reveal early.
-    const ps=`$ErrorActionPreference='Stop'; $p=New-Object System.Media.SoundPlayer -ArgumentList '${quoted}'; $p.Load(); [Console]::Out.WriteLine('LUX_AUDIO_START'); [Console]::Out.Flush(); $p.PlaySync()`
+    // R47: Load() only makes audio ready; it is not playback. Play() starts
+    // asynchronous output on SoundPlayer's playback thread. Emit the start
+    // signal only after that call has returned and playback has had a brief
+    // chance to reach the audio device, then keep this process alive for the
+    // full prepared WAV duration (no blocking PlaySync-before-signal).
+    const settleMs=35,holdMs=Math.max(100,Math.ceil(Number(durationMs)||3000)+180)-settleMs
+    const ps=`$ErrorActionPreference='Stop'; $p=New-Object System.Media.SoundPlayer -ArgumentList '${quoted}'; $p.Load(); $p.Play(); [Threading.Thread]::Sleep(${settleMs}); [Console]::Out.WriteLine('LUX_AUDIO_START'); [Console]::Out.Flush(); [Threading.Thread]::Sleep(${holdMs})`
     let started=false,settled=false,guard=null
     const p=player=spawn('powershell.exe',['-NoProfile','-NonInteractive','-Command',ps],{windowsHide:true,stdio:['ignore','pipe','ignore']})
     const start=()=>{if(started||settled)return;started=true;if(guard){clearTimeout(guard);guard=null}try{onStart?.()}catch{}}
@@ -452,12 +456,13 @@ async function speak(text,seed,options={}){
     }
     await playWav(file,()=>{
       playbackStarted=Date.now()
-      // R28 synchronized action hooks: invoked at the same PlaySync boundary
-      // as the first speaking state, so native animation frame zero and audio
-      // begin together rather than starting the action seconds earlier.
-      if(typeof options?.onStart==='function'){try{options.onStart()}catch(err){report({kind:'problem',value:'Synchronized action start hook failed: '+String(err?.message||err)})}}
+      lastSpeech={...lastSpeech,playbackStartedAt:playbackStarted}
+      // R47 synchronized action hooks: invoked only after SoundPlayer.Play()
+      // has started output. Publish the audible speaking state first, then
+      // release any voice-coupled action from this post-playback signal.
       updateDisplay();notify(line)
-    })
+      if(typeof options?.onStart==='function'){try{options.onStart()}catch(err){report({kind:'problem',value:'Synchronized action start hook failed: '+String(err?.message||err)})}}
+    },Math.ceil(elapsedAudio*1000)+180)
     if(progressTimer){clearInterval(progressTimer);progressTimer=null}
     if(id!==speechGeneration||quitting)return
     lastSpeechState={value:'idle',exitCode:0,...lastSpeech,text:line,displayText:line,unitIndex:total-1,unitCount:total,audibleUnits:total,totalUnits:total,duration:elapsedAudio,ms:elapsedMs,voice,form:voiceForm,preparedUnits:total,playbackMode:'single-buffer',gapMs:0,synthesisMode:'whole-sentence',synthesisCalls:1,boundaryJoins:0,revealTiming:'whole-sentence-immediate-at-audio-onstart',frames:parsed.frames,sampleRate:parsed.fmt.sampleRate}
@@ -1243,12 +1248,26 @@ function handlePersonaRequest(message,origin='ui'){
   lastUiAction='persona';report({kind:'persona-request',id,origin,text})
   persona.respond(text,{requestedForm:form}).then(result=>{
     if(quitting)return
-    const action=result.action||'none';let accepted=false,facingSet=false
-    if(Number.isFinite(result.facing)&&!Object.hasOwn(MOVE_ACTIONS,action))facingSet=setFacing(result.facing,{reason:'persona',autonomous:true})
-    if(action!=='none')accepted=beginAction(action,{line:result.say,face:'reply'})
-    report({kind:'persona-reply',id,origin,text,reply:result.say,action,accepted,facing:result.facing??null,facingSet,model:result.model,engine:result.engine,elapsedMs:result.elapsedMs,tokens:result.tokens})
-    sendOverlay({type:'persona-reply',id,say:result.say,action,facing:result.facing??null})
-    speak(result.say)
+  const action=result.action||'none',hasFacing=Number.isFinite(result.facing),queuedAction=action!=='none',queuedFacing=hasFacing&&!Object.hasOwn(MOVE_ACTIONS,action)
+  const baseReply={kind:'persona-reply',id,origin,text,reply:result.say,action,facing:result.facing??null,model:result.model,engine:result.engine,elapsedMs:result.elapsedMs,tokens:result.tokens}
+  // R47: the personality model may pair a reply with an action/facing. Those
+  // are visible motion: do not start them when the model returns (while local
+  // S1-mini is still preparing the sentence). Release them only from the
+  // post-Play audio-start callback, same as UI actionWithSpeech and abuse R.
+  if(!queuedAction&&!queuedFacing){report({...baseReply,accepted:false,facingSet:false,synchronized:false});sendOverlay({type:'persona-reply',id,say:result.say,action,facing:result.facing??null});speak(result.say);return}
+  let released=false
+  const releaseAtAudioStart=(via='audio-onstart',error=null)=>{
+    if(released)return;released=true
+    let accepted=false,facingSet=false
+    if(queuedFacing)facingSet=setFacing(result.facing,{reason:'persona',autonomous:true})
+    if(queuedAction)accepted=beginAction(action,{line:result.say,face:'reply'})
+    const at=Date.now()
+    report({...baseReply,accepted,facingSet,synchronized:via==='audio-onstart',audioStartedAt:at,via,error:error?String(error?.message||error).slice(0,180):undefined})
+    if(queuedAction)report({kind:'action-synced-start',mode:'persona-action',name:action,triggerId:id,via,accepted,facingSet,audioStartedAt:at,error:error?String(error?.message||error).slice(0,180):undefined})
+  }
+  report({kind:'action-sync-queued',mode:'persona-action',name:action,line:result.say,queuedAt:Date.now(),reason:'wait for real S1-mini playback start'})
+  sendOverlay({type:'persona-reply',id,say:result.say,action,facing:result.facing??null})
+  speak(result.say,undefined,{onStart:()=>releaseAtAudioStart('audio-onstart'),onFailure:err=>{const detail=String(err?.message||err).slice(0,180);report({kind:'action-speech-unavailable',mode:'persona-action',name:action,id,error:detail,released:false});report({...baseReply,accepted:false,facingSet:false,synchronized:false,error:detail});sendOverlay({type:'persona-error',id,error:detail})}})
   }).catch(err=>{
     const error=String(err?.message||err).slice(0,300);report({kind:'persona-reply',id,origin,error,model:modelState.model});report({kind:'problem',value:'Independent personality model: '+error});sendOverlay({type:'persona-error',id,error});publishModelState('model-error')
   })
@@ -1275,8 +1294,8 @@ function beginActionAtSpeechStart(name,meta={}){
     report({kind:'action-synced-start',mode:'ui-action',name,accepted,via,audioStartedAt:Date.now(),error:error?String(error?.message||error).slice(0,180):undefined})
     if(!accepted)stopAudio()
   }
-  report({kind:'action-sync-queued',name,line,queuedAt:at,reason:'wait for prepared speech PlaySync start'})
-  speak(line,undefined,{onStart:()=>fire('audio-onstart'),onFailure:err=>{report({kind:'action-speech-unavailable',name,error:String(err?.message||err).slice(0,180)});fire('audio-error-fallback',err)}})
+  report({kind:'action-sync-queued',name,line,queuedAt:at,reason:'wait for actual S1-mini playback start'})
+  speak(line,undefined,{onStart:()=>fire('audio-onstart'),onFailure:err=>{report({kind:'action-speech-unavailable',name,error:String(err?.message||err).slice(0,180),released:false});if(!fired){fired=true;report({kind:'action-sync-cancelled',name,reason:'speech playback did not start'})}}})
   return true
 }
 function handleUi(type,p={}){

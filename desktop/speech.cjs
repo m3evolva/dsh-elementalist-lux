@@ -5,7 +5,17 @@
 const {createS1Mini}=require('./s1mini.cjs')
 const references=require('./speech/references.json')
 function validText(text){return typeof text==='string'&&Boolean(text.trim())&&text.length<=250&&/[\p{L}\p{N}]/u.test(text)}
-function textLanguage(text){return /[\u3400-\u9fff\uf900-\ufaff]/u.test(text)?'zh':'en'}
+const HAN=/[\u3400-\u9fff\uf900-\ufaff]/u
+const LATIN=/[\p{Script=Latin}]/u
+// R47: this is the prompt/reference language, not just a label for the line.
+// S1-mini's original per-form Chinese references often swallowed or blurred
+// embedded English words (for example middleware / bug / test). The same
+// per-form adapter with its original English reference keeps the Chinese and
+// the code-switched English terms intact, while pure Chinese stays on the zh
+// reference. Mixed lines still use one whole-sentence synthesis call; do not
+// split them into per-word/per-character units (that was the R18 regression).
+function isCodeMixed(text){const value=String(text??'');return HAN.test(value)&&LATIN.test(value)}
+function textLanguage(text){const value=String(text??'');return HAN.test(value)&&!LATIN.test(value)?'zh':'en'}
 // The displayed UI language is independent of the language actually spoken.
 // A form-qualified key is chosen from the words, so Chinese text never gets an
 // English prompt and every reply uses the currently selected element adapter.
@@ -30,4 +40,4 @@ function createSpeech(){
  function status(){return {s1mini:local.status()}}
  return {render,stop:local.stop,warm,setMode,status,engine:'s1mini'}
 }
-module.exports={createSpeech,textLanguage,voiceKey,ENGINE:'s1mini'}
+module.exports={createSpeech,textLanguage,isCodeMixed,voiceKey,ENGINE:'s1mini'}

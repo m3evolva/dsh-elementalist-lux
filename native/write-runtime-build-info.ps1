@@ -37,6 +37,7 @@ $sourceFiles+=@(
  'src\gl-light-r.js','src\gl-compile.js','src\gl-character-view.js',
  'src\trail-kind-data.json','src\flame-trail-gradient.js','src\client-emitter-palettes.json',
  'native\assets\vfx-atlas\manifest.json','native\assets\vfx-meshes\manifest.json')
+$sourceFiles+=@('native\test\r47-cast-direction-smoke.cjs','native\test\mixed-language-voice-routing-smoke.cjs','native\test\r47-mixed-language-speech-smoke.cjs','native\test\r47-voice-action-sync-smoke.cjs','native\test\r47-persona-voice-action-sync-smoke.cjs')
 $assetsDir=Join-Path $PSScriptRoot 'assets\runtime'
 $assetFiles=Get-ChildItem -LiteralPath $assetsDir -File | Sort-Object Name | ForEach-Object { [ordered]@{name=$_.Name;bytes=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLower()} }
 $manifest=Get-Content (Join-Path $assetsDir 'manifest.json') -Raw | ConvertFrom-Json
@@ -131,6 +132,11 @@ speechPrebufferReport=(FileInfo (Join-Path $PSScriptRoot 'evidence\production\pr
  r42OriginalStaffAudit=(FileInfo (Join-Path $PSScriptRoot 'evidence\production\r42-original-staff-audit\report.json'))
  r43IdlePoseFidelityReport=(FileInfo (Join-Path $PSScriptRoot 'evidence\production\r43-idle-pose-fidelity\report.json'))
  skin07ClientGapLedger=(FileInfo (Join-Path $PSScriptRoot 'SKIN07-CLIENT-GAPS.md'))
+ r47CastDirectionReport=(FileInfo (Join-Path $PSScriptRoot 'evidence\production\r47-cast-direction\report.json'))
+ r47MixedLanguageSpeechReport=(FileInfo (Join-Path $PSScriptRoot 'evidence\production\r47-mixed-language\report.json'))
+ r47MixedLanguageRoutingReport=(FileInfo (Join-Path $PSScriptRoot 'evidence\production\r47-mixed-language\routing.json'))
+ r47VoiceActionSyncReport=(FileInfo (Join-Path $PSScriptRoot 'evidence\production\r47-voice-action-sync\report.json'))
+ r47PersonaVoiceActionSyncReport=(FileInfo (Join-Path $PSScriptRoot 'evidence\production\r47-persona-sync\report.json'))
  r27NativeSelftestReport=(FileInfo (Join-Path $PSScriptRoot 'evidence\production\r27-audit\selftest-all-final\runtime-vfx-selftest.json'))
  collarStabilizationReport=(FileInfo (Join-Path $PSScriptRoot 'evidence\production\collar-bounds\report.json'))
  characterBoundUiReport=(FileInfo (Join-Path $PSScriptRoot 'evidence\production\character-ui\report.json'))

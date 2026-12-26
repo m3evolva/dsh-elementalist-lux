@@ -1,0 +1,418 @@
+{
+  "schema": 1,
+  "kind": "lux-r47-verification-summary",
+  "date": "2026-12-26",
+  "productionRevision": "R47",
+  "applicationVersion": "1.2.2",
+  "runtimeSha256": "d4475a52113adca89d5e4fc6c685a522aa211c95a0cb50435f244a85ebf608d9",
+  "runtimeBytes": 1197056,
+  "checks": {
+    "nativeSelftestAll": "15/15; parity 2591 checks, animation 650/650",
+    "normalRCanonicalCast": {
+      "what": "forced prior yaw 90/180/270 then action castR in real Electron+native window",
+      "spell4Frames": 790,
+      "allFacingYawZero": true,
+      "reason": "ultimate-cast-canonical-facing"
+    },
+    "mixedLanguageRouting": {
+      "pureZh": "zh",
+      "pureEn": "en",
+      "hanPlusLatin": "en",
+      "formsChecked": 10,
+      "actualInstalledSpeech": {
+        "text": "这个是 middleware 的 bug，不是我的锅，OK？",
+        "voice": "s1mini-en_Light",
+        "engine": "s1mini",
+        "synthesisMode": "whole-sentence",
+        "synthesisCalls": 1,
+        "boundaryJoins": 0,
+        "gapMs": 0,
+        "duration": 3.4829931972789114
+      }
+    },
+    "voiceActionSync": {
+      "uiCastR": {
+        "noActionDuringSynthesisOrPrepared": true,
+        "speakingPublishedBeforeAction": true,
+        "actionAfterPostPlaySignalMs": 1,
+        "firstNativeSpell4FrameAfterPostPlaySignalMs": 21,
+        "spell4FramesObserved": 197,
+        "voice": "s1mini-en_Light"
+      },
+      "personaQwen": {
+        "modelReturnedAction": "Idle2",
+        "noActionOrReceiptDuringSynthesisOrPrepared": true,
+        "speakingPublishedBeforeAction": true,
+        "actionAfterPostPlaySignalMs": 1,
+        "receiptAfterPostPlaySignalMs": 1,
+        "voice": "s1mini-zh_Light"
+      }
+    },
+    "limitations": [
+      "The ten-form fixed-seed ASR diagnostic recovered both middleware and bug in 0/10 zh-prompt outputs vs 5/10 same-form en-prompt outputs; some longer uncommon English terms remain model-limited on some forms."
+    ]
+  },
+  "rawSanitizedReports": {
+    "r47-cast-direction-report.json": {
+      "kind": "lux-r47-original-R-cast-direction-smoke",
+      "passed": true,
+      "form": "Light",
+      "runtimeSha256": "d4475a52113adca89d5e4fc6c685a522aa211c95a0cb50435f244a85ebf608d9",
+      "clientDefinition": {
+        "source": "native/evidence/raw-graph-KR.json and raw-graph-CN.json; Skin7 AnimationGraphData",
+        "luxRSpell": "Spell4",
+        "luxRMisSpell": "Spell4",
+        "canonicalYaw": 0,
+        "note": "Single authored Spell4 animation; no directional clip variant. Its cast pose, weapon spin/ring and beam plane are authored for canonical actor yaw 0 toward +X."
+      },
+      "runs": [
+        {
+          "initialFacing": 90,
+          "canonicalFacing": 0,
+          "reason": "ultimate-cast-canonical-facing",
+          "resetAt": 2131,
+          "uiAt": 2126
+        },
+        {
+          "initialFacing": 180,
+          "canonicalFacing": 0,
+          "reason": "ultimate-cast-canonical-facing",
+          "resetAt": 6881,
+          "uiAt": 6865
+        },
+        {
+          "initialFacing": 270,
+          "canonicalFacing": 0,
+          "reason": "ultimate-cast-canonical-facing",
+          "resetAt": 11198,
+          "uiAt": 11186
+        }
+      ],
+      "angryBranchRetained": true,
+      "spell4Frames": 790,
+      "allSpell4FacingYawZero": true,
+      "maxAbsFacingYaw": 0,
+      "windowMetrics": {
+        "kind": "lux-native-transparent-window",
+        "backend": "d3d12",
+        "adapter": "NVIDIA GeForce RTX 5090 D",
+        "dxrFunctional": true,
+        "dxrDispatchedLast": true,
+        "dxrWindowGate": "",
+        "form": "Light",
+        "clip": "Idle1",
+        "vfxSystems": 3,
+        "window": {
+          "hwnd": 264602,
+          "x": 120,
+          "y": 60,
+          "width": 1360,
+          "height": 1360,
+          "borderless": true,
+          "topmost": true
+        },
+        "swapchain": {
+          "format": "B8G8R8A8_UNORM",
+          "alphaMode": "PREMULTIPLIED",
+          "bufferCount": 2,
+          "swapEffect": "FLIP_SEQUENTIAL",
+          "composition": "DirectComposition",
+          "wsExNoRedirectionBitmap": true
+        },
+        "directComposite": true,
+        "snapshotReadbacks": 0,
+        "reading": {
+          "time": -1,
+          "triangles": 0,
+          "pageFrame": -1,
+          "gripError": 0,
+          "ward": "",
+          "wardDraws": 0,
+          "socket": [
+            0,
+            0,
+            0
+          ],
+          "tint": [
+            0,
+            0,
+            0
+          ]
+        },
+        "readingFrames": 0,
+        "bookFrames": 0,
+        "orbFrames": 0,
+        "wardForms": 0,
+        "angryPixelsPerUnit": 298.72,
+        "zoomPercent": 100,
+        "peakZoom": 0.524965,
+        "finalZoom": 0.35,
+        "angryFrames": 197,
+        "spellFrames": 790,
+        "peakChildren": 0,
+        "pausedSeconds": 0,
+        "mountClock": 18.5181,
+        "actionFrames": 434,
+        "peakActionFx": 2,
+        "peakMounts": 4,
+        "peakEventAlive": 2,
+        "eventActiveFrames": 434,
+        "peakEventRendered": 2,
+        "eventRuntime": {
+          "starts": 8,
+          "endFrameStops": 0,
+          "loopStops": 0,
+          "clipStops": 0,
+          "naturalEnds": 8,
+          "unresolvedStarts": 0,
+          "visibilityStarts": 0,
+          "instancesCompiled": 798,
+          "visibilityMask": 0
+        },
+        "playOrbFrames": 0,
+        "peakPlayOrbDraws": 0,
+        "framesPresented": 1113,
+        "framesRendered": 1113,
+        "elapsedMs": 18535,
+        "avgFrameMs": 16.641,
+        "fps": 60.0484,
+        "antialias": true,
+        "danceGhostDraws": 0,
+        "danceGhostLeftDraws": 0,
+        "danceGhostRightDraws": 0,
+        "danceGhostFrames": 0,
+        "maxDanceGhostFramesInWindow": 0,
+        "maxDanceGhostDraws": 0,
+        "soleLX": 0.0485741,
+        "soleLY": -0.00501927,
+        "soleLZ": 0.116574,
+        "soleRX": -0.04284,
+        "soleRY": -0.00530115,
+        "soleRZ": 0.0322516,
+        "transformFrames": 0,
+        "transformVfxFrames": 0,
+        "transformedCount": 0,
+        "transformTarget": "",
+        "collarStabilizedFrames": 0,
+        "collarStabilized": false,
+        "characterBoundsValid": true,
+        "characterLeft": 0.428388,
+        "characterTop": 0.361801,
+        "characterRight": 0.552641,
+        "characterBottom": 0.641337,
+        "turnCount": 4,
+        "turnFrames": 170,
+        "turnLeftFrames": 29,
+        "turnRightFrames": 141,
+        "finalFacingDeg": 0,
+        "turnActive": false,
+        "lastTurnClip": "TurnR",
+        "transparentBackground": true,
+        "error": "",
+        "passed": true
+      },
+      "trace": "D:\\Elementalist-Lux-DSH-1.2.2\\dsh-elementalist-lux\\native\\evidence\\production\\r47-cast-direction\\cast-direction-trace.csv",
+      "stderrTail": ""
+    },
+    "r47-mixed-language-report.json": {
+      "kind": "lux-r47-mixed-language-speech-smoke",
+      "passed": true,
+      "form": "Light",
+      "input": "这个是 middleware 的 bug，不是我的锅，OK？",
+      "seed": 20261250,
+      "voice": "s1mini-en_Light",
+      "engine": "s1mini",
+      "synthesisMode": "whole-sentence",
+      "synthesisCalls": 1,
+      "boundaryJoins": 0,
+      "gapMs": 0,
+      "duration": 3.4829931972789114,
+      "displayText": "这个是 middleware 的 bug，不是我的锅，OK？",
+      "audioFrames": 153600,
+      "wholeSentenceSingleBuffer": true,
+      "response": [
+        {
+          "value": "synthesizing",
+          "phase": "preparing-sentence",
+          "voice": "s1mini-Light",
+          "synthesisCalls": 0,
+          "displayText": ""
+        },
+        {
+          "value": "synthesizing",
+          "phase": "prepared-sentence",
+          "voice": "s1mini-en_Light",
+          "duration": 3.4829931972789114,
+          "ms": 7548,
+          "frames": 153600,
+          "synthesisCalls": 1,
+          "displayText": ""
+        },
+        {
+          "value": "speaking",
+          "phase": "prepared-sentence",
+          "voice": "s1mini-en_Light",
+          "duration": 3.4829931972789114,
+          "ms": 7548,
+          "frames": 153600,
+          "synthesisCalls": 1,
+          "displayText": "这个是 middleware 的 bug，不是我的锅，OK？",
+          "playbackStartedAt": 1798283334692
+        },
+        {
+          "value": "idle",
+          "phase": "prepared-sentence",
+          "voice": "s1mini-en_Light",
+          "duration": 3.4829931972789114,
+          "ms": 7548,
+          "frames": 153600,
+          "synthesisCalls": 1,
+          "displayText": "这个是 middleware 的 bug，不是我的锅，OK？",
+          "playbackStartedAt": 1798283334692
+        }
+      ],
+      "runtimeSha256": "d4475a52113adca89d5e4fc6c685a522aa211c95a0cb50435f244a85ebf608d9",
+      "stderrTail": ""
+    },
+    "r47-mixed-language-routing.json": {
+      "kind": "lux-r47-mixed-language-voice-routing-smoke",
+      "passed": true,
+      "engine": "s1mini",
+      "synthesis": "whole-sentence single call; original per-form references",
+      "routing": "Han-only -> zh reference; Latin-only or Han+Latin -> en reference",
+      "cases": [
+        {
+          "text": "纯中文基准：今天天气很好，我们出去走走吧。",
+          "language": "zh",
+          "codeMixed": false,
+          "referenceKey": "zh_Light"
+        },
+        {
+          "text": "I fixed the bug. Let us take a look together.",
+          "language": "en",
+          "codeMixed": false,
+          "referenceKey": "en_Light"
+        },
+        {
+          "text": "中文加英文词：这个 bug 我会修好，给我一点时间，好吗？",
+          "language": "en",
+          "codeMixed": true,
+          "referenceKey": "en_Light"
+        },
+        {
+          "text": "中文加产品名：我已经帮你把 DeepSeek Harness 的更新检查好了。",
+          "language": "en",
+          "codeMixed": true,
+          "referenceKey": "en_Light"
+        },
+        {
+          "text": "中文加字母R：R 技能的施法方向应该和动作保持一致。",
+          "language": "en",
+          "codeMixed": true,
+          "referenceKey": "en_Light"
+        },
+        {
+          "text": "英文句子加中文：Let us check the R skill, 然后再说。",
+          "language": "en",
+          "codeMixed": true,
+          "referenceKey": "en_Light"
+        },
+        {
+          "text": "中英紧邻：这个是middleware的问题，让我重新start一下。",
+          "language": "en",
+          "codeMixed": true,
+          "referenceKey": "en_Light"
+        },
+        {
+          "text": "中文夹英文短语：稳住，one ray all the way to the horizon，就是这种感觉。",
+          "language": "en",
+          "codeMixed": true,
+          "referenceKey": "en_Light"
+        },
+        {
+          "text": "纯中文带数字：版本 2.0 已经在二零二六年发布。",
+          "language": "zh",
+          "codeMixed": false,
+          "referenceKey": "zh_Light"
+        },
+        {
+          "text": "纯中文带中文标点：「你好」，世界。",
+          "language": "zh",
+          "codeMixed": false,
+          "referenceKey": "zh_Light"
+        }
+      ],
+      "formsChecked": 10,
+      "allTenFormsMixedRouteCorrect": true,
+      "referencesAt": "desktop/speech/s1mini-references.json"
+    },
+    "r47-voice-action-sync-report.json": {
+      "kind": "lux-r47-voice-action-sync-smoke",
+      "passed": true,
+      "form": "Light",
+      "line": "Ready? 稳住，one ray all the way to the horizon。",
+      "action": "castR",
+      "mixedLanguageRoute": {
+        "voice": "s1mini-en_Light",
+        "synthesisMode": "whole-sentence",
+        "synthesisCalls": 1
+      },
+      "gating": {
+        "queuedAt": 1798283215147,
+        "synthesizingAt": 1798283215149,
+        "preparedAt": 1798283238266,
+        "playbackStartedAt": 1798283238532,
+        "actionAcceptedAt": 1798283238533,
+        "firstNativeSpell4EpochMs": 1798283238553,
+        "actionAfterAudioMs": 1,
+        "firstNativeFrameAfterAudioMs": 21,
+        "noActionDuringSynthesisOrPrepared": true,
+        "speakingPublishedBeforeAction": true,
+        "powerShellSignal": "SoundPlayer.Load(); SoundPlayer.Play(); 35ms settle; LUX_AUDIO_START; hold WAV duration"
+      },
+      "spell4FramesObserved": 197,
+      "allSpell4FacingYawZero": true,
+      "runtimeSha256": "d4475a52113adca89d5e4fc6c685a522aa211c95a0cb50435f244a85ebf608d9",
+      "stderrTail": ""
+    },
+    "r47-persona-sync-report.json": {
+      "kind": "lux-r47-persona-voice-action-sync-smoke",
+      "passed": true,
+      "form": "Light",
+      "request": "请用一句话向我问好，自己选择面向哪里并选一个动作。",
+      "requestId": "r47-persona-voice-sync",
+      "chosenAction": "Idle2",
+      "chosenActionQueuedAt": 1798283272091,
+      "receipt": {
+        "reply": "你好，拉克丝在此，愿光明与你同在！",
+        "action": "Idle2",
+        "accepted": true,
+        "facing": 137,
+        "facingSet": true,
+        "synchronized": true,
+        "model": "Qwen3.5-4B",
+        "engine": "llama.cpp llama-server.exe"
+      },
+      "voice": {
+        "voice": "s1mini-zh_Light",
+        "duration": 4.458231292517007,
+        "ms": 14683,
+        "frames": 196608,
+        "synthesisMode": "whole-sentence",
+        "synthesisCalls": 1
+      },
+      "gating": {
+        "askedAt": 1798283265585,
+        "synthesizingAt": 1798283272093,
+        "preparedAt": 1798283295652,
+        "playbackStartedAt": 1798283295930,
+        "receiptAt": 1798283295931,
+        "actionAcceptedAt": 1798283295931,
+        "noActionOrReceiptDuringSynthesisOrPrepared": true,
+        "speakingPublishedBeforeAction": true
+      },
+      "runtimeSha256": "d4475a52113adca89d5e4fc6c685a522aa211c95a0cb50435f244a85ebf608d9",
+      "stderrTail": ""
+    }
+  }
+}

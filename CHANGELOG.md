@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.1 — R47 · mixed-language prompt, original R cast direction, post-Play action sync (2026-12-26)
+
+- **Mixed zh/en voice routing:** pure Chinese keeps zh_<Form>; Han+Latin mixed lines use the same form adapter with its original en_<Form> reference. Whole-sentence single-call synthesis is unchanged. Real installed Electron+S1-mini selected s1mini-en_Light, synthesisCalls=1; routing test passes 10 forms. Ten-form fixed-seed ASR probe: middleware+bug both recovered 0/10→5/10 in the diagnostic sentence; uncommon long terms on some forms remain a model limit.
+- **Original R cast direction:** client raw graph LuxR/LuxRMis both map only Spell4; normal R now canonicalizes facing yaw0 before first frame after arbitrary turn, preserves angryR screen branch, and applies facingYaw to release-pose weapon cache. Installed window test: prior turns 90/180/270 → 790/790 Spell4 frames facing0; canonical pixels unchanged.
+- **Voice starts before action:** SoundPlayer.Play async starts, 35ms settle, then LUX_AUDIO_START; speaking state publishes before onStart action. Model-chosen persona actions/facing queue until post-Play; TTS failure cancels ordinary motion instead of silent-action fallback. Real UI castR accepted 1ms and first native frame 21ms after actual post-Play signal; real Qwen greeting+Idle2 path passed.
+- **Runtime:** 1,197,056 bytes, SHA-256 d4475a52113adca89d5e4fc6c685a522aa211c95a0cb50435f244a85ebf608d9; selftest-all 15/15. Installer v0.2.1 runtime: 2,198 files / 3,935,994,375 bytes, ZIP SHA-256 f699a6eeeaa0eed9b0becafab165e2d21347c6aa2ef43bc1193e83fc035f5420.
+
 ## v0.2.0 — R46 · DSH downloader + full runtime (2026-12-26)
 
 This release delivers production revision R46 and application internal version

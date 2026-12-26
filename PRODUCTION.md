@@ -1,8 +1,8 @@
 # Elementalist Lux 1.2.2 · 可交互桌面伴侣 · 生产与修复交接
 
-状态：**已安装到 DeepSeek Harness `desktop` profile 并运行**（R46 于 2026-12-26 01:00 本地更新重载（首装 00:56），Asia/Shanghai）。  
+状态：**已安装到 DeepSeek Harness `desktop` profile 并运行**（R47 于 2026-12-26 19:09 本地更新重载，Asia/Shanghai）。   
 生产版本：`dsh-elementalist-lux@1.2.2`。  
-当前原生运行时：`native/build/lux-native-runtime.exe`，SHA-256 `bbd615ceb3b5fed36b731974c3fedcd2b8caa724ac45e2212eca43fabf950207`（1,196,544 bytes，R46，2026-12-26）。R46 接通 Skin7 粒子与 SubmeshVisibility 的完整窗口实例状态机，并加入十形态原版元素徽记与圆形头像 UI；R45 原版图音效、R44/R39/R36 既有行为保留。**本包是已安装的 v0.2.0 / R46 源码对应的本地构建。GitHub v0.2.0 Release 已提供 DSH 下载器 `dsh-elementalist-lux-0.2.0.tgz` 和经 SHA-256 校验的完整 Windows x64 R46 运行时分卷（2,193 文件 / 3,935,954,089 bytes）；Git 源码树仍不含这些二进制、原版 HUD/模型/音频资产。本项目不是完整泛型图执行器。**
+当前原生运行时：`native/build/lux-native-runtime.exe`，SHA-256 `d4475a52113adca89d5e4fc6c685a522aa211c95a0cb50435f244a85ebf608d9`（1,197,056 bytes，R47，2026-12-26 19:09 Asia/Shanghai）。R47 修复中英混说参考选择、普通 R 原始 Spell4 施法方向、以及语音实际 Play() 后才开始动作；R46 粒子/可见性状态机、R45 原版图音效、R46 图标头像与 R44/R39/R36 保留。**本包是已安装的 R47 / 应用 1.2.2 构建，GitHub 源码/发行版更新见 R47 发布记录。**
 
 ## 已安装与重载
 
@@ -10,6 +10,15 @@
 - 通过 `plugin_manager` `remove_bundle` → `install_bundle` 从旧1.2.0换到1.2.2；之后每次修复采用 `set_plugin(enabled true)` 重载，返回 `application: applied`。
 - 实机最终运行：Electron 主进程 → 原生 D3D12 窗口（标题 `Elementalist Lux - Light - D3D12 / DXR`，响应正常）＋独立透明交互 overlay（标题 `Elementalist Lux · Interactive overlay`）＋本地 S1-mini worker。活动 Vox worker = 0。
 - 现场证据：[installed-profile.json](native/evidence/production/installed-profile.json)。overlay 位于 native 之上（Win32 topmost z-order），两窗口位置重合；真实拖动后 native HWND 矩形随 overlay 同步改变。
+
+## R47：中英混说、普通 R 原始施法方向、语音开始后才动作（已安装 live）
+
+- **R47 运行时**：`native/build/lux-native-runtime.exe` 1,197,056 bytes，SHA-256 `d4475a52113adca89d5e4fc6c685a522aa211c95a0cb50435f244a85ebf608d9`；R46备份 `lux-native-runtime-r46-final.exe` BBD615…；19:09:12 新 helper PID42468，native PID39508，ready/model ready正常。完整报告见上级交接 `R47-mixed-language-r-cast-sync.md`。
+- **中英混说修正（`desktop/speech.cjs`）**：原 `textLanguage` 只要出现汉字就选zh参考，S1-mini各形态LoRA在zh prompt下吞/糊英文术语。新增 `isCodeMixed`：纯中文→zh；纯英文或中英混说→同形态原始en参考；`voiceKey`仍取当前形态，不换适配器/音色；仍整句一次合成、一连续WAV起播后整句显示，不回退R18切碎。真实SenseVoice同seed十形态探针中同句`middleware`恢复1/10→5/10，`middleware`+`bug`同时恢复0/10→5/10；残余较长技术词在部分形态仍受S1-mini限制，未宣称为全术语完美。真实Electron安装态混说`voice=s1mini-en_Light, synthesisCalls=1, whole-sentence, 3.483s`。
+- **普通R方向（`native/runtime/lux_main.cpp`、`lux_engine.cpp`）**：客户端原始raw graph KR/CN里`LuxR`(98a0650f)与`LuxRMis`(dfbf6380)都只解析到单一`Spell4`；无第二方向clip。其canonical cast姿态/法杖旋转/光束平面为actor yaw0，普通castR以前保留走路/好奇注视的旧yaw，导致动作错向。现在成功进入普通R（action castR/r/Spell4或clip Spell4非angry）时立刻canonical facing0、取消旧Turn加层并报告`ultimate-cast-canonical-facing`；angryR仍原屏幕面向路径。释放后t>1缓存Weapon重采样同样补上facingYaw旋转。未改动画/VFX数据、未绑杖。真实安装态先转90/180/270再castR：790帧Spell4全部facingYaw0；canonical0像素与修复前一致。
+- **真正先语音后动作（`desktop/main.cjs`）**：旧R28在PowerShell `Load()` 后、`PlaySync()`前就发`LUX_AUDIO_START`，只表示已准备；旧人格/`/lux ask`分支甚至在LLM返回时直接setFacing+beginAction。现在`playWav`使用`SoundPlayer.Play()`异步起播→35ms settle→才发签名→按WAV时长保持进程；`speak`先发布`speaking`再回调onStart。全部UI有声动作只在post-Play `audio-onstart`接受；语音失败不再无语音fallback放动作（`action-sync-cancelled`）。人格动作/facing先入`action-sync-queued mode:persona-action`，直到post-Play才发含真实accepted的`persona-reply`并执行；TTS失败取消并回accepted:false/error。Abuse安全分支保留其独立降级，但正常路径同post-Play门控。
+- **真实安装态同步回归**：UI `actionWithSpeech(castR)`+混说准备23119ms期间零ui-action/action-synced，prepared-sentence仍不动作；post-Play speaking先发出，actionAccepted比起播晚1ms、native首Spell4帧晚21ms，197帧R全facing0，voice s1mini-en_Light。真实Qwen人格路径返回问候+Idle2：同样准备期零动作/回执，post-Play才speaking→accepted:true synchronized:true；动作与回执比起播晚1ms，voice s1mini-zh_Light。证据`native/evidence/production/r47-voice-action-sync/report.json`、`r47-persona-sync/report.json`、`r47-mixed-language/{report,routing}.json`、`r47-cast-direction/report.json`。
+- **回归**：隔离候选 `--selftest-all` 15项全通过；路由单测10用例×10形态通过；安装版全部R47专项重跑通过。`native/evidence/runtime/build-info.json`重生成：runtime d447…，168源文件含新测试与R47报告；新增测试`r47-cast-direction-smoke.cjs`、`mixed-language-voice-routing-smoke.cjs`、`r47-mixed-language-speech-smoke.cjs`、`r47-voice-action-sync-smoke.cjs`、`r47-persona-voice-action-sync-smoke.cjs`。
 
 ## R46：P0 粒子/可见性事件实例状态机 + 原版元素图标/头像（已本地安装；v0.2.0 已发布 DSH 下载器与完整 R46 运行时）
 

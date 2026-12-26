@@ -2236,13 +2236,20 @@ static int cmdWindow(const Cli& a) {
         }
     };
     auto normalizeDeg=[](float x){x=std::fmod(x,360.f);return x<0?x+360.f:x;};
-    auto faceAngryUltimateAtScreen=[&](){
-        // R25: the angry ultimate is an authored screen-facing portrait shot.
-        // Its camera uses world-space weapon/body sockets; leaving the model
-        // at an earlier walking yaw made the hand/rune/beam visibly sideways.
+    auto faceUltimateCanonical=[&](bool angry){
         facingDeg=0.f;turnActive=false;eng.animator.additiveClip=-1;eng.animator.additiveWeight=0.f;
-        std::cout<<"{\"kind\":\"lux-native-face-instant\",\"facing\":0,\"reason\":\"angry-ultimate-screen-facing\"}"<<std::endl;
+        const char* reason=angry?"angry-ultimate-screen-facing":"ultimate-cast-canonical-facing";
+        std::cout<<"{\"kind\":\"lux-native-face-instant\",\"facing\":0,\"reason\":\""<<reason<<"\"}"<<std::endl;
     };
+    auto faceAngryUltimateAtScreen=[&](){faceUltimateCanonical(true);};
+    // R47: both client LuxR and LuxRMis resolve to the single authored Spell4
+    // clip. Its side-view cast plane and follow-through were authored at the
+    // canonical actor yaw 0 with her staff/torso/arm aimed toward +X. The
+    // normal R path previously kept an arbitrary walking/gaze yaw here, so
+    // the same animation appeared rotated while the portrait beam and aperture
+    // stayed on their authored axis. Re-arm the canonical orientation for
+    // every normal castR too (the separate angry portrait keeps its own
+    // screen-facing reason above).
     auto beginTurn=[&](float requested){
         const float target=normalizeDeg(requested);float delta=target-facingDeg;
         while(delta>180.f)delta-=360.f;while(delta<-180.f)delta+=360.f;
@@ -2381,7 +2388,9 @@ static int cmdWindow(const Cli& a) {
                 locomotionActive=false;
                 if(isAngryR(cmd.substr(5))){
                     if(setClipByName("Spell4")){angryR=true;returnToIdle=true;faceAngryUltimateAtScreen();}
-                }else setClipByName(cmd.substr(5));
+                }else if(setClipByName(cmd.substr(5))){
+                    if(!angryR&&eng.model.clipName(eng.animator.currentClip)=="Spell4")faceUltimateCanonical(false);
+                }
                 // Do this after selection: setClip snapshots the outgoing clip's
                 // previousSpeed. Actions start in their normal 1x cadence.
                 eng.animator.setSpeed(1.0);
@@ -2414,6 +2423,7 @@ static int cmdWindow(const Cli& a) {
                     std::string chosen=it==aliases.end()?act:it->second;
                     if(id==clientId("Death") && form!="Light")chosen="Death_"+form;
                     if(setClipByName(chosen)){
+                        if(!angryR && eng.model.clipName(eng.animator.currentClip)=="Spell4")faceUltimateCanonical(false);
                         auto n=eng.model.clipName(eng.animator.currentClip);
                         returnToIdle=!eng.animator.loop && n.find("Death")==std::string::npos;
                     }
